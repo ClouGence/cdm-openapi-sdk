@@ -1,0 +1,7 @@
+generatorName: typescript-fetch
+additionalProperties:
+  npmName: '@clougence/cdm-openapi-sdk'
+  npmVersion: 0.1.0
+  supportsES6: true
+  disallowAdditionalPropertiesIfNotPresent: false
+  licenseName: Apache-2.0

@@ -22,3 +22,14 @@
 # virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
 hs_err_pid*
 replay_pid*
+
+# OpenAPI Generator cache and SDK output
+/.cache/openapi-generator/
+/sdk/*/generated/
+
+# Java SDK Gradle output and wrapper
+/sdk/java/.gradle/
+/sdk/java/build/
+!/sdk/java/gradle/wrapper/gradle-wrapper.jar
+
+.idea

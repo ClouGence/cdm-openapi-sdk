@@ -1,0 +1,7 @@
+generatorName: python
+library: urllib3
+additionalProperties:
+  packageName: cdm_openapi_sdk
+  projectName: cdm-openapi-sdk
+  packageVersion: 0.1.0
+  disallowAdditionalPropertiesIfNotPresent: false

@@ -1,0 +1,1572 @@
+openapi: 3.0.4
+info:
+  title: CloudDM OpenAPI V1
+  version: 1.0.0
+  description: |
+    CloudDM OpenAPI requests use POST with a UTF-8 JSON object of at most 2 MiB.
+    Send an empty JSON object for operations with no business parameters.
+
+    To sign a request, join the HTTP method, application path, raw query string,
+    AccessKeyId, SignatureMethod, Timestamp, SignatureNonce, Idempotency-Key,
+    and lowercase hexadecimal SHA-256 digest of the transmitted body with LF
+    characters, without a trailing LF. Use empty strings for absent query strings
+    and idempotency keys. Use the UTF-8 SecretKey as the HMAC-SHA256 key and send
+    the standard Base64 signature in the Signature header.
+servers:
+  - url: http://localhost:8222
+    description: Local CloudDM installation.
+tags:
+  - name: DataSources
+    description: Data source environments, clusters, registration, and connectivity.
+  - name: Metadata
+    description: Namespaces, tables, and views.
+  - name: Data
+    description: SQL execution.
+  - name: Accounts
+    description: Local subaccounts and assignable roles.
+security:
+  - AccessKeyId: []
+    SignatureMethod: []
+    Timestamp: []
+    SignatureNonce: []
+    Signature: []
+paths:
+  /api/open/v1/environment/listEnvironments:
+    post:
+      tags: [DataSources]
+      operationId: listEnvironments
+      summary: List environments
+      description: >-
+        List visible data source environments. Requires data source management or query configuration management permission.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PageRequest'
+      responses:
+        '200':
+          description: A page of environments.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListEnvironmentsResponse'
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '500': {$ref: '#/components/responses/InternalError'}
+  /api/open/v1/cluster/listClusters:
+    post:
+      tags: [DataSources]
+      operationId: listClusters
+      summary: List execution clusters
+      description: >-
+        List visible execution clusters. Requires data source management or query configuration management permission.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PageRequest'
+      responses:
+        '200':
+          description: A page of execution clusters.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListClustersResponse'
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '500': {$ref: '#/components/responses/InternalError'}
+  /api/open/v1/datasource/listDataSourceTypes:
+    post:
+      tags: [DataSources]
+      operationId: listDataSourceTypes
+      summary: List data source types
+      description: >-
+        List the data source types and management operations available on this installation. Requires query configuration view or data source management permission.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmptyRequest'
+      responses:
+        '200':
+          description: The supported data source types.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListDataSourceTypesResponse'
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '500': {$ref: '#/components/responses/InternalError'}
+  /api/open/v1/datasource/getDataSourceConfigSpec:
+    post:
+      tags: [DataSources]
+      operationId: getDataSourceConfigSpec
+      summary: Get a data source configuration specification
+      description: >-
+        Get connection fields, authentication modes, and default driver information. Requires data source management or query configuration management permission.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GetDataSourceConfigSpecRequest'
+      responses:
+        '200':
+          description: The connection configuration for the requested type.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetDataSourceConfigSpecResponse'
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '500': {$ref: '#/components/responses/InternalError'}
+  /api/open/v1/datasource/listDataSources:
+    post:
+      tags: [DataSources]
+      operationId: listDataSources
+      summary: List data sources
+      description: >-
+        Page through visible data sources, optionally filtered by environment or type. Requires query configuration view permission.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ListDataSourcesRequest'
+      responses:
+        '200':
+          description: A page of visible data sources.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListDataSourcesResponse'
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '500': {$ref: '#/components/responses/InternalError'}
+  /api/open/v1/datasource/getDataSource:
+    post:
+      tags: [DataSources]
+      operationId: getDataSource
+      summary: Get a data source
+      description: >-
+        Get a data source registration. Requires query configuration view permission and view permission on the data source.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DataSourceByIdRequest'
+      responses:
+        '200':
+          description: The data source details.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetDataSourceResponse'
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '500': {$ref: '#/components/responses/InternalError'}
+  /api/open/v1/datasource/createDataSource:
+    post:
+      tags: [DataSources]
+      operationId: createDataSource
+      summary: Register a data source
+      description: >-
+        Register a data source of a supported type. Requires data source management permission.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateDataSourceRequest'
+      responses:
+        '201':
+          description: The registered data source.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateDataSourceResponse'
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '409': {$ref: '#/components/responses/StateConflict'}
+        '500': {$ref: '#/components/responses/InternalError'}
+  /api/open/v1/datasource/updateDataSource:
+    post:
+      tags: [DataSources]
+      operationId: updateDataSource
+      summary: Update a data source
+      description: >-
+        Update a registered data source. Connection settings can be updated for MySQL and PostgreSQL. Requires data source management permission and management permission on the data source.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateDataSourceRequest'
+      responses:
+        '200':
+          description: The identifier of the updated data source.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpdateDataSourceResponse'
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '409': {$ref: '#/components/responses/StateConflict'}
+        '500': {$ref: '#/components/responses/InternalError'}
+  /api/open/v1/datasource/testConnection:
+    post:
+      tags: [DataSources]
+      operationId: testConnection
+      summary: Test a data source connection
+      description: >-
+        Test connectivity with the registered configuration. Requires data source management or query configuration management permission, and management permission on the data source.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DataSourceByIdRequest'
+      responses:
+        '200':
+          description: The test result. Use data.success to determine whether the database was reachable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TestConnectionResponse'
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '409': {$ref: '#/components/responses/StateConflict'}
+        '500': {$ref: '#/components/responses/InternalError'}
+  /api/open/v1/datasource/deleteDataSource:
+    post:
+      tags: [DataSources]
+      operationId: deleteDataSource
+      summary: Unregister a data source
+      description: >-
+        Unregister a data source in CloudDM. Requires query configuration management permission and management permission on the data source.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeleteDataSourceRequest'
+      responses:
+        '200':
+          description: The identifier and state of the unregistered data source.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeleteDataSourceResponse'
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '409': {$ref: '#/components/responses/StateConflict'}
+        '500': {$ref: '#/components/responses/InternalError'}
+  /api/open/v1/metadata/listNamespaces:
+    post:
+      tags: [Metadata]
+      operationId: listNamespaces
+      summary: List namespaces
+      description: >-
+        List direct children of the data source root or of a supplied namespace visible to the caller.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ListNamespacesRequest'
+      responses:
+        '200':
+          description: The visible child namespaces.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListNamespacesResponse'
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '500': {$ref: '#/components/responses/InternalError'}
+  /api/open/v1/metadata/listTables:
+    post:
+      tags: [Metadata]
+      operationId: listTables
+      summary: List tables and views
+      description: >-
+        Page through visible tables and views under a specified namespace.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ListTablesRequest'
+      responses:
+        '200':
+          description: A page of tables and views.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListTablesResponse'
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '500': {$ref: '#/components/responses/InternalError'}
+  /api/open/v1/metadata/getTable:
+    post:
+      tags: [Metadata]
+      operationId: getTable
+      summary: Get a table or view
+      description: >-
+        Get the visible columns, primary key, and indexes of a table or view.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GetTableRequest'
+      responses:
+        '200':
+          description: The table or view structure.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetTableResponse'
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '500': {$ref: '#/components/responses/InternalError'}
+  /api/open/v1/data/executeOperation:
+    post:
+      tags: [Data]
+      operationId: executeOperation
+      summary: Execute a SQL statement
+      description: >-
+        Execute one SQL statement with autocommit. Requires query console access and the applicable resource permissions. SQL rules and data masking apply. The execution timeout is at most 25 seconds. Confirm the database state before retrying a timed-out write.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExecuteOperationRequest'
+      responses:
+        '200':
+          description: The results in database return order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExecuteOperationResponse'
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '409': {$ref: '#/components/responses/StateConflict'}
+        '422': {$ref: '#/components/responses/SqlError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '504': {$ref: '#/components/responses/ExecutionTimeout'}
+  /api/open/v1/account/listSubAccounts:
+    post:
+      tags: [Accounts]
+      operationId: listSubAccounts
+      summary: List subaccounts
+      description: >-
+        Page through ordinary local subaccounts under the same primary account. Requires subaccount view permission.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ListSubAccountsRequest'
+      responses:
+        '200':
+          description: A page of subaccounts.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListSubAccountsResponse'
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '500': {$ref: '#/components/responses/InternalError'}
+  /api/open/v1/account/getSubAccount:
+    post:
+      tags: [Accounts]
+      operationId: getSubAccount
+      summary: Get a subaccount
+      description: >-
+        Get the profile, role, and enabled state of a local subaccount. Requires subaccount view permission.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubAccountByUidRequest'
+      responses:
+        '200':
+          description: The subaccount profile.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetSubAccountResponse'
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '500': {$ref: '#/components/responses/InternalError'}
+  /api/open/v1/account/listAssignableRoles:
+    post:
+      tags: [Accounts]
+      operationId: listAssignableRoles
+      summary: List assignable roles
+      description: >-
+        List the roles the caller can assign to a local subaccount. Requires subaccount management permission.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmptyRequest'
+      responses:
+        '200':
+          description: The assignable roles.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListAssignableRolesResponse'
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '500': {$ref: '#/components/responses/InternalError'}
+  /api/open/v1/account/createSubAccount:
+    post:
+      tags: [Accounts]
+      operationId: createSubAccount
+      summary: Create a subaccount
+      description: >-
+        Create a local subaccount and assign a role. Requires subaccount management permission.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSubAccountRequest'
+      responses:
+        '201':
+          description: The created subaccount.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateSubAccountResponse'
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '409': {$ref: '#/components/responses/StateConflict'}
+        '500': {$ref: '#/components/responses/InternalError'}
+  /api/open/v1/account/updateSubAccount:
+    post:
+      tags: [Accounts]
+      operationId: updateSubAccount
+      summary: Update a subaccount profile
+      description: >-
+        Update at least one profile field of a manageable local subaccount. Requires subaccount management permission.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateSubAccountRequest'
+      responses:
+        '200':
+          description: The UID of the updated subaccount.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpdateSubAccountResponse'
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '409': {$ref: '#/components/responses/StateConflict'}
+        '500': {$ref: '#/components/responses/InternalError'}
+  /api/open/v1/account/setSubAccountRole:
+    post:
+      tags: [Accounts]
+      operationId: setSubAccountRole
+      summary: Set a subaccount role
+      description: >-
+        Assign a role to another manageable local subaccount. Requires subaccount management permission.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetSubAccountRoleRequest'
+      responses:
+        '200':
+          description: The UID and assigned role.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetSubAccountRoleResponse'
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '409': {$ref: '#/components/responses/StateConflict'}
+        '500': {$ref: '#/components/responses/InternalError'}
+  /api/open/v1/account/setSubAccountEnabled:
+    post:
+      tags: [Accounts]
+      operationId: setSubAccountEnabled
+      summary: Set a subaccount enabled state
+      description: >-
+        Enable or disable another manageable local subaccount. Requires subaccount management permission.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetSubAccountEnabledRequest'
+      responses:
+        '200':
+          description: The UID and enabled state.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetSubAccountEnabledResponse'
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '409': {$ref: '#/components/responses/StateConflict'}
+        '500': {$ref: '#/components/responses/InternalError'}
+components:
+  securitySchemes:
+    AccessKeyId:
+      type: apiKey
+      in: header
+      name: AccessKeyId
+      description: Access key ID of the calling subaccount. Up to 128 characters.
+    SignatureMethod:
+      type: apiKey
+      in: header
+      name: SignatureMethod
+      description: Fixed value HmacSHA256.
+    Timestamp:
+      type: apiKey
+      in: header
+      name: Timestamp
+      description: ISO 8601 UTC timestamp within five minutes of the server time.
+    SignatureNonce:
+      type: apiKey
+      in: header
+      name: SignatureNonce
+      description: A new random value per request. Up to 128 characters.
+    Signature:
+      type: apiKey
+      in: header
+      name: Signature
+      description: Standard Base64 encoding of the signature for the final request.
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: |
+        A client-generated key for a management write. A retry reuses the key,
+        raw query string, and request body and computes a fresh signature with a
+        new timestamp and nonce. CloudDM rechecks permissions and retains successful
+        responses for 24 hours. Different request content with the same key
+        for the same caller and operation returns STATE_CONFLICT.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 128
+        pattern: '^[!-~]+$'
+  responses:
+    InvalidArgument:
+      description: The request parameters, headers, or body are invalid (INVALID_ARGUMENT).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Unauthenticated:
+      description: The credentials, timestamp, nonce, or signature failed authentication (UNAUTHENTICATED).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Forbidden:
+      description: The caller lacks the required feature or resource permission (FORBIDDEN).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: The endpoint or resource is unavailable, or the OpenAPI plugin is unavailable (NOT_FOUND).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    MethodNotAllowed:
+      description: The endpoint requires POST (INVALID_ARGUMENT).
+      headers:
+        Allow:
+          schema:
+            type: string
+            enum: [POST]
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    StateConflict:
+      description: The operation conflicts with the resource state, or the idempotency key is already bound to different request content (STATE_CONFLICT).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    SqlError:
+      description: The SQL was blocked by a rule or failed during execution (SQL_RULE_BLOCKED or SQL_EXECUTION_FAILED).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    RateLimited:
+      description: The SQL execution concurrency limit was reached (RATE_LIMITED).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    InternalError:
+      description: CloudDM could not process the request (INTERNAL_ERROR).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    ExecutionTimeout:
+      description: The SQL execution timed out (EXECUTION_TIMEOUT).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+  schemas:
+    ResourceId:
+      type: integer
+      format: int64
+      minimum: 1
+      maximum: 9223372036854775807
+    NullableResourceId:
+      type: integer
+      format: int64
+      minimum: 1
+      maximum: 9223372036854775807
+      nullable: true
+    PageNumber:
+      type: integer
+      format: int32
+      minimum: 1
+      maximum: 2147483647
+      description: Page number starting at 1.
+    PageSize:
+      type: integer
+      format: int32
+      minimum: 1
+      maximum: 100
+    TotalCount:
+      type: integer
+      format: int32
+      minimum: 0
+      maximum: 2147483647
+      description: Total records visible to the caller and matching the filters.
+    NonNegativeLong:
+      type: integer
+      format: int64
+      minimum: 0
+      maximum: 9223372036854775807
+    Port:
+      type: integer
+      format: int32
+      minimum: 1
+      maximum: 65535
+    NamespacePath:
+      type: array
+      description: Ordered namespace names from the data source root.
+      items:
+        type: string
+        minLength: 1
+    TableObjectType:
+      type: string
+      enum: [TABLE, VIEW]
+    DataSourceSecurityType:
+      type: string
+      enum: [NONE, ONLY_USER, USER_PASSWD]
+    RegisteredDataSourceState:
+      type: string
+      enum: [CREATING, CREATED, DELETING, LOCKED]
+    SubAccountUid:
+      type: string
+      minLength: 1
+      maxLength: 127
+
+    EmptyRequest:
+      type: object
+      description: Send an empty JSON object.
+      additionalProperties: false
+    PageRequest:
+      type: object
+      required: [pageNumber, pageSize]
+      properties:
+        pageNumber: {$ref: '#/components/schemas/PageNumber'}
+        pageSize: {$ref: '#/components/schemas/PageSize'}
+    GetDataSourceConfigSpecRequest:
+      type: object
+      required: [dataSourceType]
+      properties:
+        dataSourceType:
+          type: string
+          minLength: 1
+          description: A type returned by listDataSourceTypes.
+        clusterId:
+          allOf:
+            - $ref: '#/components/schemas/ResourceId'
+          description: Execution cluster used to check default driver availability.
+    ListDataSourcesRequest:
+      type: object
+      required: [pageNumber, pageSize]
+      properties:
+        pageNumber: {$ref: '#/components/schemas/PageNumber'}
+        pageSize: {$ref: '#/components/schemas/PageSize'}
+        envId: {$ref: '#/components/schemas/ResourceId'}
+        dataSourceType:
+          type: string
+          minLength: 1
+          description: A type returned by listDataSourceTypes.
+    DataSourceByIdRequest:
+      type: object
+      required: [dataSourceId]
+      properties:
+        dataSourceId: {$ref: '#/components/schemas/ResourceId'}
+    CreateDataSourceRequest:
+      type: object
+      additionalProperties: false
+      required: [dataSourceType, envId, clusterId, instanceDesc, host]
+      properties:
+        dataSourceType:
+          type: string
+          minLength: 1
+          description: A type with createSupported enabled in getDataSourceConfigSpec, such as MySQL or PostgreSQL.
+        envId: {$ref: '#/components/schemas/ResourceId'}
+        clusterId: {$ref: '#/components/schemas/ResourceId'}
+        instanceDesc:
+          type: string
+          minLength: 1
+          maxLength: 512
+          description: Display name.
+        host:
+          type: string
+          minLength: 1
+          description: Host name or IP address. Omit port when the address includes it.
+        port:
+          allOf:
+            - $ref: '#/components/schemas/Port'
+          description: Uses the data source type's default port if omitted from both the request and the host.
+        securityType:
+          allOf:
+            - $ref: '#/components/schemas/DataSourceSecurityType'
+          description: Defaults to USER_PASSWD when omitted. Supported values depend on the data source type.
+        userName:
+          type: string
+          minLength: 1
+          description: Required for ONLY_USER and USER_PASSWD. Omit for NONE.
+        password:
+          type: string
+          format: password
+          writeOnly: true
+          minLength: 1
+          description: Required for USER_PASSWD. Omit for other authentication modes.
+    UpdateDataSourceRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 2
+      required: [dataSourceId]
+      properties:
+        dataSourceId: {$ref: '#/components/schemas/ResourceId'}
+        instanceDesc:
+          type: string
+          minLength: 1
+          maxLength: 512
+          description: Display name.
+        envId: {$ref: '#/components/schemas/ResourceId'}
+        clusterId: {$ref: '#/components/schemas/ResourceId'}
+        host:
+          type: string
+          minLength: 1
+          description: Host name or IP address. Omit port when the address includes it.
+        port: {$ref: '#/components/schemas/Port'}
+        securityType: {$ref: '#/components/schemas/DataSourceSecurityType'}
+        userName:
+          type: string
+          minLength: 1
+          description: Applies to ONLY_USER and USER_PASSWD.
+        password:
+          type: string
+          format: password
+          writeOnly: true
+          minLength: 1
+          description: Required for USER_PASSWD when no password is already saved for that mode.
+    DeleteDataSourceRequest:
+      type: object
+      additionalProperties: false
+      required: [dataSourceId]
+      properties:
+        dataSourceId: {$ref: '#/components/schemas/ResourceId'}
+    ListNamespacesRequest:
+      type: object
+      required: [dataSourceId]
+      properties:
+        dataSourceId: {$ref: '#/components/schemas/ResourceId'}
+        namespacePath:
+          allOf:
+            - $ref: '#/components/schemas/NamespacePath'
+          description: Omit this field or send an empty array to browse the root.
+    ListTablesRequest:
+      type: object
+      required: [dataSourceId, namespacePath, pageNumber, pageSize]
+      properties:
+        dataSourceId: {$ref: '#/components/schemas/ResourceId'}
+        namespacePath: {$ref: '#/components/schemas/NamespacePath'}
+        pageNumber: {$ref: '#/components/schemas/PageNumber'}
+        pageSize: {$ref: '#/components/schemas/PageSize'}
+        objectType:
+          allOf:
+            - $ref: '#/components/schemas/TableObjectType'
+          description: Omit to include both tables and views.
+    GetTableRequest:
+      type: object
+      required: [dataSourceId, namespacePath, objectType, tableName]
+      properties:
+        dataSourceId: {$ref: '#/components/schemas/ResourceId'}
+        namespacePath: {$ref: '#/components/schemas/NamespacePath'}
+        objectType: {$ref: '#/components/schemas/TableObjectType'}
+        tableName:
+          type: string
+          minLength: 1
+    ExecuteOperationRequest:
+      type: object
+      additionalProperties: false
+      required: [dataSourceId, namespacePath, sql]
+      properties:
+        dataSourceId: {$ref: '#/components/schemas/ResourceId'}
+        namespacePath:
+          allOf:
+            - $ref: '#/components/schemas/NamespacePath'
+          description: Complete namespace path. Segments can contain letters, marks, numbers, underscores, hyphens, and dollar signs.
+        sql:
+          type: string
+          minLength: 1
+          description: One SQL statement.
+        maxRows:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 2147483647
+          description: Requested rows per result set. Defaults to 1000. The service caps the effective limit at 1000 and applies any lower configured limit.
+    ListSubAccountsRequest:
+      type: object
+      additionalProperties: false
+      required: [pageNumber, pageSize]
+      properties:
+        pageNumber: {$ref: '#/components/schemas/PageNumber'}
+        pageSize: {$ref: '#/components/schemas/PageSize'}
+        userNameOrSubAccountPrefix:
+          type: string
+          maxLength: 255
+          description: Case-insensitive user name or sign-in name prefix.
+        roleId: {$ref: '#/components/schemas/ResourceId'}
+        enabled:
+          type: boolean
+    SubAccountByUidRequest:
+      type: object
+      additionalProperties: false
+      required: [uid]
+      properties:
+        uid: {$ref: '#/components/schemas/SubAccountUid'}
+    CreateSubAccountRequest:
+      type: object
+      additionalProperties: false
+      required: [account, userName, roleId, initialPassword]
+      properties:
+        account:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: Sign-in name.
+        userName:
+          type: string
+          minLength: 1
+          maxLength: 255
+        roleId: {$ref: '#/components/schemas/ResourceId'}
+        initialPassword:
+          type: string
+          format: password
+          writeOnly: true
+          minLength: 1
+          description: Initial password that meets the platform password policy.
+    UpdateSubAccountRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 2
+      required: [uid]
+      properties:
+        uid: {$ref: '#/components/schemas/SubAccountUid'}
+        userName:
+          type: string
+          minLength: 1
+          maxLength: 255
+        email:
+          type: string
+          maxLength: 128
+          description: Send an empty string to clear the email address.
+        phone:
+          type: string
+          maxLength: 128
+          description: Send an empty string to clear the phone number.
+    SetSubAccountRoleRequest:
+      type: object
+      additionalProperties: false
+      required: [uid, roleId]
+      properties:
+        uid: {$ref: '#/components/schemas/SubAccountUid'}
+        roleId: {$ref: '#/components/schemas/ResourceId'}
+    SetSubAccountEnabledRequest:
+      type: object
+      additionalProperties: false
+      required: [uid, enabled]
+      properties:
+        uid: {$ref: '#/components/schemas/SubAccountUid'}
+        enabled:
+          type: boolean
+
+
+    Environment:
+      type: object
+      required: [envId, envName]
+      properties:
+        envId: {$ref: '#/components/schemas/ResourceId'}
+        envName:
+          type: string
+    ExecutionCluster:
+      type: object
+      required: [clusterId, clusterName, clusterDesc, runningCount]
+      properties:
+        clusterId: {$ref: '#/components/schemas/ResourceId'}
+        clusterName:
+          type: string
+        clusterDesc:
+          type: string
+          nullable: true
+        runningCount:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Number of running workers.
+    DataSourceType:
+      type: object
+      required: [dataSourceType, operations, namespaceLevels]
+      properties:
+        dataSourceType:
+          type: string
+        operations:
+          type: array
+          description: Names of the available data source management operations.
+          items:
+            type: string
+        namespaceLevels:
+          type: array
+          description: Ordered namespace levels supported by the data source type.
+          items:
+            type: string
+    DataSourceConfigSpec:
+      type: object
+      required: [dataSourceType, createSupported, fields, requiredFields, defaultPort, defaultSecurityType,
+                 securityTypes, requiredFieldsBySecurityType, defaultDriver]
+      properties:
+        dataSourceType:
+          type: string
+        createSupported:
+          type: boolean
+        fields:
+          type: array
+          description: Supported connection fields.
+          items:
+            type: string
+        requiredFields:
+          type: array
+          description: Connection fields required for all authentication modes.
+          items:
+            type: string
+        defaultPort:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 65535
+          nullable: true
+        defaultSecurityType:
+          type: string
+          nullable: true
+          pattern: '^(NONE|ONLY_USER|USER_PASSWD)$'
+        securityTypes:
+          type: array
+          items: {$ref: '#/components/schemas/DataSourceSecurityType'}
+        requiredFieldsBySecurityType:
+          type: object
+          description: Required connection field names keyed by authentication mode.
+          additionalProperties:
+            type: array
+            items:
+              type: string
+        defaultDriver: {$ref: '#/components/schemas/DataSourceDriver'}
+    DataSourceDriver:
+      type: object
+      nullable: true
+      description: Default driver information, or null when no default driver exists.
+      required: [driverFamily, driverVersion, available]
+      properties:
+        driverFamily:
+          type: string
+        driverVersion:
+          type: string
+        available:
+          type: boolean
+          nullable: true
+          description: Availability in the chosen execution cluster. Null if clusterId was omitted.
+    DataSourceSummary:
+      type: object
+      required: [dataSourceId, instanceId, instanceDesc, dataSourceType, envId, lifeCycleState]
+      properties:
+        dataSourceId: {$ref: '#/components/schemas/ResourceId'}
+        instanceId:
+          type: string
+        instanceDesc:
+          type: string
+        dataSourceType:
+          type: string
+        envId: {$ref: '#/components/schemas/NullableResourceId'}
+        lifeCycleState: {$ref: '#/components/schemas/RegisteredDataSourceState'}
+    DataSourceDetail:
+      allOf:
+        - $ref: '#/components/schemas/DataSourceSummary'
+        - type: object
+          properties:
+            version:
+              type: string
+              description: Database version, present when version information is available.
+            host:
+              type: string
+              description: Standalone connection address, present when available and the caller has management permission.
+    CreatedDataSource:
+      type: object
+      required: [dataSourceId, instanceId, lifeCycleState]
+      properties:
+        dataSourceId: {$ref: '#/components/schemas/ResourceId'}
+        instanceId:
+          type: string
+        lifeCycleState:
+          type: string
+          enum: [CREATED]
+    DataSourceIdentifier:
+      type: object
+      required: [dataSourceId]
+      properties:
+        dataSourceId: {$ref: '#/components/schemas/ResourceId'}
+    DeletedDataSource:
+      type: object
+      required: [dataSourceId, lifeCycleState]
+      properties:
+        dataSourceId: {$ref: '#/components/schemas/ResourceId'}
+        lifeCycleState:
+          type: string
+          enum: [DELETED]
+    ConnectionTestResult:
+      type: object
+      required: [success, version, reason]
+      properties:
+        success:
+          type: boolean
+        version:
+          type: string
+          nullable: true
+          description: The database version when available. Null if the connection failed.
+        reason:
+          type: string
+          nullable: true
+          pattern: '^(CONNECTION_FAILED|CLUSTER_UNAVAILABLE)$'
+          description: The failure reason. Null if the connection succeeded.
+    Namespace:
+      type: object
+      required: [name, type, namespacePath]
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+          description: Namespace kind such as CATALOG, SCHEMA, EXTERNAL_CATALOG, or EXTERNAL_SCHEMA.
+        namespacePath: {$ref: '#/components/schemas/NamespacePath'}
+    TableSummary:
+      type: object
+      required: [tableName, objectType, comment]
+      properties:
+        tableName:
+          type: string
+        objectType: {$ref: '#/components/schemas/TableObjectType'}
+        comment:
+          type: string
+          nullable: true
+    TableDetail:
+      type: object
+      required: [tableName, objectType, columns, primaryKey, indexes]
+      properties:
+        tableName:
+          type: string
+        objectType: {$ref: '#/components/schemas/TableObjectType'}
+        columns:
+          type: array
+          items: {$ref: '#/components/schemas/TableColumn'}
+        primaryKey:
+          type: array
+          items:
+            type: string
+        indexes:
+          type: array
+          items: {$ref: '#/components/schemas/TableIndex'}
+    TableColumn:
+      type: object
+      required: [name, type, nullable]
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+          description: Database column type.
+        nullable:
+          type: boolean
+    TableIndex:
+      type: object
+      required: [name, unique, columns]
+      properties:
+        name:
+          type: string
+        unique:
+          type: boolean
+        columns:
+          type: array
+          items:
+            type: string
+    ExecuteOperationData:
+      type: object
+      required: [results]
+      properties:
+        results:
+          type: array
+          description: SQL results in database return order. Empty when the statement produced no results.
+          items: {$ref: '#/components/schemas/SqlResult'}
+    SqlResult:
+      oneOf:
+        - $ref: '#/components/schemas/SqlResultSet'
+        - $ref: '#/components/schemas/SqlUpdateCount'
+      discriminator:
+        propertyName: type
+        mapping:
+          RESULT_SET: '#/components/schemas/SqlResultSet'
+          UPDATE_COUNT: '#/components/schemas/SqlUpdateCount'
+    SqlResultSet:
+      type: object
+      required: [type, columns, rows, truncated]
+      properties:
+        type:
+          type: string
+          enum: [RESULT_SET]
+        columns:
+          type: array
+          items: {$ref: '#/components/schemas/SqlResultColumn'}
+        rows:
+          type: array
+          maxItems: 1000
+          description: Ordered result rows. Each row follows the columns array.
+          items:
+            type: array
+            items:
+              description: A JSON string, boolean, number, or null. Numbers may carry arbitrary-precision integers or decimals.
+              not:
+                anyOf:
+                  - type: object
+                  - type: array
+                    items: {}
+        truncated:
+          type: boolean
+          description: True if the row limit or the 1 MiB response size limit truncated this result set.
+    SqlResultColumn:
+      type: object
+      required: [name, type]
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+          description: Database column type.
+    SqlUpdateCount:
+      type: object
+      required: [type, affectedRows]
+      properties:
+        type:
+          type: string
+          enum: [UPDATE_COUNT]
+        affectedRows: {$ref: '#/components/schemas/NonNegativeLong'}
+    SubAccountSummary:
+      type: object
+      required: [uid, account, userName, roleId, enabled]
+      properties:
+        uid: {$ref: '#/components/schemas/SubAccountUid'}
+        account:
+          type: string
+        userName:
+          type: string
+        roleId: {$ref: '#/components/schemas/ResourceId'}
+        enabled:
+          type: boolean
+    SubAccountDetail:
+      allOf:
+        - $ref: '#/components/schemas/SubAccountSummary'
+        - type: object
+          required: [email, phone]
+          properties:
+            email:
+              type: string
+              nullable: true
+            phone:
+              type: string
+              nullable: true
+    AssignableRole:
+      type: object
+      required: [roleId, roleName]
+      properties:
+        roleId: {$ref: '#/components/schemas/ResourceId'}
+        roleName:
+          type: string
+    CreatedSubAccount:
+      type: object
+      required: [uid, account, roleId, enabled]
+      properties:
+        uid: {$ref: '#/components/schemas/SubAccountUid'}
+        account:
+          type: string
+        roleId: {$ref: '#/components/schemas/ResourceId'}
+        enabled:
+          type: boolean
+    SubAccountIdentifier:
+      type: object
+      required: [uid]
+      properties:
+        uid: {$ref: '#/components/schemas/SubAccountUid'}
+    SubAccountRole:
+      type: object
+      required: [uid, roleId]
+      properties:
+        uid: {$ref: '#/components/schemas/SubAccountUid'}
+        roleId: {$ref: '#/components/schemas/ResourceId'}
+    SubAccountEnabledState:
+      type: object
+      required: [uid, enabled]
+      properties:
+        uid: {$ref: '#/components/schemas/SubAccountUid'}
+        enabled:
+          type: boolean
+
+    EnvironmentPage:
+      type: object
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/Environment'}
+        total: {$ref: '#/components/schemas/TotalCount'}
+    ClusterPage:
+      type: object
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/ExecutionCluster'}
+        total: {$ref: '#/components/schemas/TotalCount'}
+    DataSourcePage:
+      type: object
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/DataSourceSummary'}
+        total: {$ref: '#/components/schemas/TotalCount'}
+    TablePage:
+      type: object
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/TableSummary'}
+        total: {$ref: '#/components/schemas/NonNegativeLong'}
+    SubAccountPage:
+      type: object
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/SubAccountSummary'}
+        total: {$ref: '#/components/schemas/TotalCount'}
+
+    SuccessResponse:
+      type: object
+      required: [requestId, code, msg]
+      properties:
+        requestId:
+          type: string
+          description: Request identifier for diagnostics.
+        code:
+          type: string
+          enum: [OK]
+        msg:
+          type: string
+    ErrorResponse:
+      type: object
+      required: [requestId, code, msg, data]
+      properties:
+        requestId:
+          type: string
+          description: Request identifier for diagnostics.
+        code:
+          type: string
+          description: CloudDM error code.
+        msg:
+          type: string
+          description: Error message.
+        data:
+          type: object
+          nullable: true
+          not:
+            type: object
+          description: Error responses carry null in this field.
+    ListEnvironmentsResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessResponse'
+        - type: object
+          required: [data]
+          properties:
+            data: {$ref: '#/components/schemas/EnvironmentPage'}
+    ListClustersResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessResponse'
+        - type: object
+          required: [data]
+          properties:
+            data: {$ref: '#/components/schemas/ClusterPage'}
+    ListDataSourceTypesResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessResponse'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: array
+              items: {$ref: '#/components/schemas/DataSourceType'}
+    GetDataSourceConfigSpecResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessResponse'
+        - type: object
+          required: [data]
+          properties:
+            data: {$ref: '#/components/schemas/DataSourceConfigSpec'}
+    ListDataSourcesResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessResponse'
+        - type: object
+          required: [data]
+          properties:
+            data: {$ref: '#/components/schemas/DataSourcePage'}
+    GetDataSourceResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessResponse'
+        - type: object
+          required: [data]
+          properties:
+            data: {$ref: '#/components/schemas/DataSourceDetail'}
+    CreateDataSourceResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessResponse'
+        - type: object
+          required: [data]
+          properties:
+            data: {$ref: '#/components/schemas/CreatedDataSource'}
+    UpdateDataSourceResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessResponse'
+        - type: object
+          required: [data]
+          properties:
+            data: {$ref: '#/components/schemas/DataSourceIdentifier'}
+    TestConnectionResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessResponse'
+        - type: object
+          required: [data]
+          properties:
+            data: {$ref: '#/components/schemas/ConnectionTestResult'}
+    DeleteDataSourceResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessResponse'
+        - type: object
+          required: [data]
+          properties:
+            data: {$ref: '#/components/schemas/DeletedDataSource'}
+    ListNamespacesResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessResponse'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: array
+              items: {$ref: '#/components/schemas/Namespace'}
+    ListTablesResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessResponse'
+        - type: object
+          required: [data]
+          properties:
+            data: {$ref: '#/components/schemas/TablePage'}
+    GetTableResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessResponse'
+        - type: object
+          required: [data]
+          properties:
+            data: {$ref: '#/components/schemas/TableDetail'}
+    ExecuteOperationResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessResponse'
+        - type: object
+          required: [data]
+          properties:
+            data: {$ref: '#/components/schemas/ExecuteOperationData'}
+    ListSubAccountsResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessResponse'
+        - type: object
+          required: [data]
+          properties:
+            data: {$ref: '#/components/schemas/SubAccountPage'}
+    GetSubAccountResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessResponse'
+        - type: object
+          required: [data]
+          properties:
+            data: {$ref: '#/components/schemas/SubAccountDetail'}
+    ListAssignableRolesResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessResponse'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: array
+              items: {$ref: '#/components/schemas/AssignableRole'}
+    CreateSubAccountResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessResponse'
+        - type: object
+          required: [data]
+          properties:
+            data: {$ref: '#/components/schemas/CreatedSubAccount'}
+    UpdateSubAccountResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessResponse'
+        - type: object
+          required: [data]
+          properties:
+            data: {$ref: '#/components/schemas/SubAccountIdentifier'}
+    SetSubAccountRoleResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessResponse'
+        - type: object
+          required: [data]
+          properties:
+            data: {$ref: '#/components/schemas/SubAccountRole'}
+    SetSubAccountEnabledResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessResponse'
+        - type: object
+          required: [data]
+          properties:
+            data: {$ref: '#/components/schemas/SubAccountEnabledState'}

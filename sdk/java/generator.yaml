@@ -1,0 +1,22 @@
+generatorName: java
+library: okhttp-gson
+openapiGeneratorIgnoreList:
+  - /pom.xml
+  - /build.sbt
+  - /build.gradle
+  - /settings.gradle
+  - /gradle.properties
+  - /gradlew
+  - /gradlew.bat
+  - /gradle/
+additionalProperties:
+  groupId: com.clougence
+  artifactId: cdm-openapi-sdk
+  artifactVersion: 0.1.0
+  invokerPackage: com.clougence.cdm.openapi
+  apiPackage: com.clougence.cdm.openapi.api
+  modelPackage: com.clougence.cdm.openapi.model
+  hideGenerationTimestamp: true
+  disallowAdditionalPropertiesIfNotPresent: false
+  licenseName: Apache-2.0
+  licenseUrl: https://www.apache.org/licenses/LICENSE-2.0
