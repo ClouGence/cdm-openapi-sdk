@@ -19,7 +19,7 @@ After generation, build any SDK independently with its own toolchain.
 | SDK | Build command | Package output |
 | --- | --- | --- |
 | Java (Gradle Wrapper, JDK 17+) | `(cd sdk/java && ./gradlew build)` | `sdk/java/build/libs/` |
-| Python (Python 3.11+ with `build` installed) | `python3 -m build sdk/python/generated` | `sdk/python/generated/dist/` |
+| Python (Python 3.11+ with `build` installed) | `python3 -m build sdk/python` | `sdk/python/dist/` |
 | TypeScript (Node.js and npm) | `(cd sdk/typescript/generated && npm install && npm pack)` | `sdk/typescript/generated/*.tgz` |
 
 ## Use the SDKs
@@ -76,45 +76,30 @@ For management writes, pass a stable `Idempotency-Key` to the API method. For a 
 Build the wheel and install it into your Python 3.11 or later environment. Run this command from the SDK repository root.
 
 ```sh
-python3 -m pip install sdk/python/generated/dist/cdm_openapi_sdk-0.1.0-py3-none-any.whl
+python3 -m pip install sdk/python/dist/cdm_openapi_sdk-0.1.0-py3-none-any.whl
 ```
 
-The generated Python client accepts per-request signing headers in `Configuration.api_key`. This example signs `list_data_source_types` with the exact body `{}`.
+Create a `CloudDmClient` to sign requests automatically. The context manager releases pooled connections on exit.
 
 ```python
-import base64
-import hashlib
-import hmac
 import os
-from datetime import datetime, timezone
-from uuid import uuid4
 
-from cdm_openapi_sdk import ApiClient, Configuration, DataSourcesApi
+from cdm_openapi_sdk.client import CloudDmClient
+from cdm_openapi_sdk.models import ListDataSourcesRequest
 
-access_key_id = os.environ["CLOUDDM_ACCESS_KEY_ID"]
-secret_key = os.environ["CLOUDDM_SECRET_KEY"]
-method = "HmacSHA256"
-timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-nonce = str(uuid4())
-path = "/api/open/v1/datasource/listDataSourceTypes"
-body_digest = hashlib.sha256(b"{}").hexdigest()
-message = "\n".join(("POST", path, "", access_key_id, method, timestamp, nonce, "", body_digest))
-signature = base64.b64encode(hmac.digest(secret_key.encode("utf-8"), message.encode("utf-8"), "sha256"))
-
-config = Configuration(
-    host=os.environ["CLOUDDM_BASE_URL"].rstrip("/"),
-    api_key={
-        "AccessKeyId": access_key_id,
-        "SignatureMethod": method,
-        "Timestamp": timestamp,
-        "SignatureNonce": nonce,
-        "Signature": signature.decode("ascii"),
-    },
-)
-
-with ApiClient(config) as client:
-    print(DataSourcesApi(client).list_data_source_types(body={}).data)
+with CloudDmClient(
+    os.environ["CLOUDDM_BASE_URL"],
+    os.environ["CLOUDDM_ACCESS_KEY_ID"],
+    os.environ["CLOUDDM_SECRET_KEY"],
+) as client:
+    print(client.list_data_source_types().data)
+    page = client.data_sources.list_data_sources(ListDataSourcesRequest(page_number=1, page_size=20))
+    print(page.data.items)
 ```
+
+The 21 V1 operations are available through `client.data_sources`, `client.metadata`, `client.data`, and `client.accounts`. Pass an idempotency key to management writes. `client.prepare_create_sub_account(key, request)` captures the request body and key. Each explicit `execute()` call sends that body with fresh signing headers.
+
+`CloudDmApiException` exposes `status`, `error_code`, `server_message`, and `request_id`. SQL rows returned by `client.data.execute_operation(...)` use `Decimal` for JSON decimals and Python `int` for integers.
 
 ### TypeScript for Node.js
 
@@ -159,4 +144,4 @@ new DataSourcesApi(config).listDataSourceTypes({ body: {} })
     });
 ```
 
-For other Python and TypeScript calls, compute the signature from the exact outgoing body, application path, raw query string, and any `Idempotency-Key`. Generate a fresh timestamp and nonce for each send. See the [V1 contract](spec/openapi-v1.yaml) for the signed field order and the management operations that require an idempotency key.
+For other TypeScript calls, compute the signature from the exact outgoing body, application path, raw query string, and any `Idempotency-Key`. Generate a fresh timestamp and nonce for each send. See the [V1 contract](spec/openapi-v1.yaml) for the signed field order and the management operations that require an idempotency key.

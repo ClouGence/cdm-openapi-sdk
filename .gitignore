@@ -32,5 +32,11 @@ replay_pid*
 /sdk/java/build/
 !/sdk/java/gradle/wrapper/gradle-wrapper.jar
 
+# Python SDK build output
+/sdk/python/build/
+/sdk/python/dist/
+/sdk/python/*.egg-info/
+/sdk/python/**/__pycache__/
+
 .idea
 .DS_Store

@@ -1,5 +1,8 @@
 generatorName: python
 library: urllib3
+openapiGeneratorIgnoreList:
+  - /pyproject.toml
+  - /setup.py
 additionalProperties:
   packageName: cdm_openapi_sdk
   projectName: cdm-openapi-sdk
