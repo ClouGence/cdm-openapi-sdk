@@ -5,19 +5,17 @@ import okhttp3.Call;
 /** A management write that can be replayed with the original request body and idempotency key. */
 public final class PreparedWrite<T> {
     private final ApiClient apiClient;
-    private final Call call;
-    private final Class<T> responseType;
+    private final Call      call;
+    private final Class<T>  responseType;
 
-    PreparedWrite(ApiClient apiClient, Call call, Class<T> responseType) {
+    PreparedWrite(ApiClient apiClient, Call call, Class<T> responseType){
         this.apiClient = apiClient;
         this.call = call;
         this.responseType = responseType;
     }
 
     /** @return the key shared by all attempts of this write */
-    public String getIdempotencyKey() {
-        return call.request().header(CloudDmSigningInterceptor.IDEMPOTENCY_KEY);
-    }
+    public String getIdempotencyKey() { return call.request().header(CloudDmSigningInterceptor.IDEMPOTENCY_KEY); }
 
     /**
      * Sends the captured request with a fresh signature, timestamp, and nonce.

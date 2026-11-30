@@ -1,21 +1,8 @@
 package com.clougence.cdm.openapi;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
-import com.clougence.cdm.openapi.model.CreateSubAccountRequest;
-import com.clougence.cdm.openapi.model.ExecuteOperationRequest;
-import com.clougence.cdm.openapi.model.ListDataSourcesRequest;
-import com.clougence.cdm.openapi.model.ListDataSourceTypesResponse;
-import com.sun.net.httpserver.Headers;
-import com.sun.net.httpserver.HttpExchange;
-import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.net.InetSocketAddress;
@@ -23,40 +10,43 @@ import java.net.URI;
 import java.security.MessageDigest;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Arrays;
-import java.util.Base64;
-import java.util.HashMap;
-import java.util.HexFormat;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
+
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-class CloudDmClientTest {
-    private static final String CONTEXT = "/console";
-    private static final String ACCESS_KEY = "fixture-access-key";
-    private static final String SECRET_KEY = "fixture-secret-\u6d4b\u8bd5";
+import com.clougence.cdm.openapi.model.CreateSubAccountRequest;
+import com.clougence.cdm.openapi.model.ExecuteOperationRequest;
+import com.clougence.cdm.openapi.model.ListDataSourceTypesResponse;
+import com.clougence.cdm.openapi.model.ListDataSourcesRequest;
+import com.sun.net.httpserver.Headers;
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpServer;
 
-    private final List<SentRequest> sent = new CopyOnWriteArrayList<>();
-    private final Map<String, byte[]> writes = new HashMap<>();
-    private final AtomicInteger accountsCreated = new AtomicInteger();
-    private HttpServer server;
-    private CloudDmClient client;
-    private volatile boolean returnProxyError;
+class CloudDmClientTest {
+    private static final String       CONTEXT         = "/console";
+    private static final String       ACCESS_KEY      = "fixture-access-key";
+    private static final String       SECRET_KEY      = "fixture-secret-\u6d4b\u8bd5";
+
+    private final List<SentRequest>   sent            = new CopyOnWriteArrayList<>();
+    private final Map<String, byte[]> writes          = new HashMap<>();
+    private final AtomicInteger       accountsCreated = new AtomicInteger();
+    private HttpServer                server;
+    private CloudDmClient             client;
+    private volatile boolean          returnProxyError;
 
     @BeforeEach
     void startServer() throws IOException {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext(CONTEXT, this::handle);
         server.start();
-        client = new CloudDmClient("http://127.0.0.1:" + server.getAddress().getPort() + CONTEXT + "/",
-                ACCESS_KEY, SECRET_KEY);
+        client = new CloudDmClient("http://127.0.0.1:" + server.getAddress().getPort() + CONTEXT + "/", ACCESS_KEY, SECRET_KEY);
     }
 
     @AfterEach
@@ -75,10 +65,8 @@ class CloudDmClientTest {
         assertNull(page.getData().getItems().get(0).getEnvId());
 
         var api = client.dataSources().getApiClient();
-        var call = api.buildCall(null, "/api/open/v1/datasource/listDataSourceTypes", "POST",
-                List.of(new Pair("hint", "a+b /"), new Pair("hint", "second")), List.of(), Map.of(),
-                new HashMap<>(Map.of("Content-Type", "application/json")), new HashMap<>(), Map.of(),
-                new String[0], null);
+        var call = api.buildCall(null, "/api/open/v1/datasource/listDataSourceTypes", "POST", List.of(new Pair("hint", "a+b /"), new Pair("hint", "second")), List.of(), Map
+            .of(), new HashMap<>(Map.of("Content-Type", "application/json")), new HashMap<>(), Map.of(), new String[0], null);
         api.execute(call, ListDataSourceTypesResponse.class);
         assertEquals("hint=a%2Bb%20%2F&hint=second", sent.get(2).uri().getRawQuery());
 
@@ -90,8 +78,7 @@ class CloudDmClientTest {
 
     @Test
     void replaysTheSameWriteWithAFreshSignatureAndParsesConflicts() throws Exception {
-        var request = new CreateSubAccountRequest().account("fixture-user").userName("\u6d4b\u8bd5\u7528\u6237")
-                .roleId(7L).initialPassword("fixture-password");
+        var request = new CreateSubAccountRequest().account("fixture-user").userName("\u6d4b\u8bd5\u7528\u6237").roleId(7L).initialPassword("fixture-password");
         var write = client.prepareCreateSubAccount("fixture-key", request);
         var first = write.execute();
         request.userName("Changed after preparing the write");
@@ -106,12 +93,10 @@ class CloudDmClientTest {
         assertArrayEquals(sent.get(0).body(), sent.get(1).body());
         assertEquals("fixture-key", sent.get(0).headers().getFirst("Idempotency-Key"));
         assertEquals("fixture-key", sent.get(1).headers().getFirst("Idempotency-Key"));
-        assertNotEquals(sent.get(0).headers().getFirst("SignatureNonce"),
-                sent.get(1).headers().getFirst("SignatureNonce"));
+        assertNotEquals(sent.get(0).headers().getFirst("SignatureNonce"), sent.get(1).headers().getFirst("SignatureNonce"));
         assertNotEquals(sent.get(0).headers().getFirst("Signature"), sent.get(1).headers().getFirst("Signature"));
 
-        var conflict = assertThrows(CloudDmApiException.class,
-                () -> client.accounts().createSubAccount("fixture-key", request));
+        var conflict = assertThrows(CloudDmApiException.class, () -> client.accounts().createSubAccount("fixture-key", request));
         assertEquals(409, conflict.getStatusCode());
         assertEquals("STATE_CONFLICT", conflict.getErrorCode());
         assertEquals("request-conflict", conflict.getRequestId());
@@ -160,8 +145,7 @@ class CloudDmClientTest {
         try (exchange) {
             Headers headers = new Headers();
             headers.putAll(exchange.getRequestHeaders());
-            var request = new SentRequest(exchange.getRequestMethod(), exchange.getRequestURI(), headers,
-                    exchange.getRequestBody().readAllBytes());
+            var request = new SentRequest(exchange.getRequestMethod(), exchange.getRequestURI(), headers, exchange.getRequestBody().readAllBytes());
             sent.add(request);
             switch (request.uri().getRawPath()) {
                 case CONTEXT + "/api/open/v1/datasource/listDataSourceTypes" -> reply(exchange, 200, """
@@ -234,14 +218,13 @@ class CloudDmClientTest {
         assertTrue(nonce != null && !nonce.isEmpty());
 
         String hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(request.body()));
-        String canonical = String.join("\n", "POST", request.uri().getRawPath().substring(CONTEXT.length()),
-                Objects.toString(request.uri().getRawQuery(), ""), ACCESS_KEY, "HmacSHA256", timestamp, nonce,
-                Objects.toString(headers.getFirst("Idempotency-Key"), ""), hash);
+        String canonical = String.join("\n", "POST", request.uri().getRawPath().substring(CONTEXT.length()), Objects
+            .toString(request.uri().getRawQuery(), ""), ACCESS_KEY, "HmacSHA256", timestamp, nonce, Objects.toString(headers.getFirst("Idempotency-Key"), ""), hash);
         Mac mac = Mac.getInstance("HmacSHA256");
         mac.init(new SecretKeySpec(SECRET_KEY.getBytes(UTF_8), "HmacSHA256"));
-        assertEquals(Base64.getEncoder().encodeToString(mac.doFinal(canonical.getBytes(UTF_8))),
-                headers.getFirst("Signature"));
+        assertEquals(Base64.getEncoder().encodeToString(mac.doFinal(canonical.getBytes(UTF_8))), headers.getFirst("Signature"));
     }
 
-    private record SentRequest(String method, URI uri, Headers headers, byte[] body) {}
+    private record SentRequest(String method, URI uri, Headers headers, byte[] body) {
+    }
 }

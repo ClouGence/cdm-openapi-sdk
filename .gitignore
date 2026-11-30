@@ -33,3 +33,4 @@ replay_pid*
 !/sdk/java/gradle/wrapper/gradle-wrapper.jar
 
 .idea
+.DS_Store

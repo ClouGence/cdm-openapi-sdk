@@ -1,5 +1,8 @@
 package com.clougence.cdm.openapi;
 
+import java.util.Collections;
+import java.util.Objects;
+
 import com.clougence.cdm.openapi.api.AccountsApi;
 import com.clougence.cdm.openapi.api.DataApi;
 import com.clougence.cdm.openapi.api.DataSourcesApi;
@@ -7,16 +10,14 @@ import com.clougence.cdm.openapi.api.MetadataApi;
 import com.clougence.cdm.openapi.model.CreateSubAccountRequest;
 import com.clougence.cdm.openapi.model.CreateSubAccountResponse;
 import com.clougence.cdm.openapi.model.ListDataSourceTypesResponse;
-import java.util.Collections;
-import java.util.Objects;
 
 /** Client for authenticated requests to a CloudDM OpenAPI instance. */
 public final class CloudDmClient {
-    private final ApiClient apiClient;
+    private final ApiClient      apiClient;
     private final DataSourcesApi dataSources;
-    private final MetadataApi metadata;
-    private final DataApi data;
-    private final AccountsApi accounts;
+    private final MetadataApi    metadata;
+    private final DataApi        data;
+    private final AccountsApi    accounts;
 
     /**
      * Creates a client for a CloudDM installation.
@@ -25,7 +26,7 @@ public final class CloudDmClient {
      * @param accessKeyId access key ID of the calling subaccount
      * @param secretKey secret key of the calling subaccount
      */
-    public CloudDmClient(String baseUrl, String accessKeyId, String secretKey) {
+    public CloudDmClient(String baseUrl, String accessKeyId, String secretKey){
         apiClient = new CloudDmApiClient(baseUrl, accessKeyId, secretKey);
         dataSources = new DataSourcesApi(apiClient);
         metadata = new MetadataApi(apiClient);
@@ -71,11 +72,9 @@ public final class CloudDmClient {
      * @return the prepared write
      * @throws ApiException if the request cannot be prepared
      */
-    public PreparedWrite<CreateSubAccountResponse> prepareCreateSubAccount(
-            String idempotencyKey, CreateSubAccountRequest request) throws ApiException {
+    public PreparedWrite<CreateSubAccountResponse> prepareCreateSubAccount(String idempotencyKey, CreateSubAccountRequest request) throws ApiException {
         Objects.requireNonNull(idempotencyKey, "idempotencyKey");
         Objects.requireNonNull(request, "request");
-        return new PreparedWrite<>(apiClient, accounts.createSubAccountCall(idempotencyKey, request, null),
-                CreateSubAccountResponse.class);
+        return new PreparedWrite<>(apiClient, accounts.createSubAccountCall(idempotencyKey, request, null), CreateSubAccountResponse.class);
     }
 }
