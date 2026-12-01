@@ -36,7 +36,7 @@ jobs:
       - name: Install the Python build frontend
         run: python -m pip install build==1.6.1
 
-      - name: Check the open-cdm tag and SDK versions
+      - name: Check SDK package versions
         if: github.ref_type == 'tag'
         run: |
           python -m pip install PyYAML==6.0.3

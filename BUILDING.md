@@ -32,9 +32,9 @@ GitHub Actions runs generation, builds, and release packaging on pull requests, 
 
 ## Publish a GitHub Release
 
-When a CloudDM release changes the OpenAPI, update the contract and the SDKs. Use the same Git tag as open-cdm. [open-cdm tags](https://github.com/ClouGence/open-cdm/tags)
+Update the contract and SDKs when the OpenAPI changes. Record the compatible open-cdm version in the README. [SDK compatibility](README.md#download)
 
-The package version defaults to the tag without its leading `v`. Set an explicit mapping when the SDK package version differs. For `v4.9.0`, the mapped SDK package version is `0.1.0`. Record each release's compatibility in the README. [Release version map](.github/release-versions.json) · [README](README.md#download)
+Use the SDK package version in the release tag. For example, `tag-0.1.0` expects package version `0.1.0`. Tags with a leading `v` are also supported. Set an explicit mapping when the package version differs from the version in the tag. [Release version map](.github/release-versions.json)
 
 Set the SDK package version in the following files.
 
@@ -46,13 +46,13 @@ Set the SDK package version in the following files.
 
 For an SDK package version of `4.3.0-rc.1`, use that version in Java and TypeScript and the equivalent PEP 440 version `4.3.0rc1` in Python. [Python version specifiers](https://packaging.python.org/en/latest/specifications/version-specifiers/)
 
-Once the upstream tag exists, use JDK 17 and Python 3.11 or later to run the checks before creating the SDK tag. Replace `v4.9.0` with the release you are preparing.
+Use JDK 17 and Python 3.11 or later to check the SDK package versions before creating a release tag.
 
 ```sh
 python3 -m pip install packaging PyYAML
-python3 scripts/check-release-tag.py v4.9.0
+python3 scripts/check-release-tag.py tag-0.1.0
 ```
 
-1. Commit the changes and create and push the matching SDK tag. The tag build checks that the upstream tag exists and all package and generator versions match the expected SDK version before building.
+1. Commit the changes, then create and push the SDK tag. The tag build checks the package, generator, and lockfile versions in this repository before building.
 2. Open the successful **Build SDKs** run for that tag. Download and extract `cdm-openapi-sdks` from the run's **Artifacts** section.
 3. Draft a GitHub Release using the existing tag. Attach the `-java.tar.gz`, `-python.tar.gz`, and `-ts.tar.gz` archives as individual assets. Mark RCs as pre-releases. Publish the release so users can download the archives from **Assets**. [GitHub Releases](https://github.com/ClouGence/cdm-openapi-sdk/releases)

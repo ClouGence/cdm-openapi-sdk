@@ -8,11 +8,11 @@ Use the table to find the SDK version for your open-cdm version.
 
 If your CloudDM release carries forward the same OpenAPI, use the most recent entry at or before your installed version.
 
-| open-cdm version | SDK version |
-| --- | --- |
-| `4.9.0` | `0.1.0` |
+| open-cdm version | SDK version | GitHub Release |
+| --- | --- | --- |
+| `4.9.0` | `0.1.0` | [`tag-0.1.0`](https://github.com/ClouGence/cdm-openapi-sdk/releases/tag/tag-0.1.0) |
 
-Open the release tagged with the open-cdm version in the table, such as `v4.9.0`, and download the archive for your language and SDK version. [GitHub Releases](https://github.com/ClouGence/cdm-openapi-sdk/releases)
+Download the archive for your language from the matching release.
 
 | SDK | Release archive | Package inside |
 | --- | --- | --- |

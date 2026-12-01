@@ -1,6 +1,5 @@
 import argparse
 import json
-import os
 import re
 import subprocess
 import tomllib
@@ -11,27 +10,10 @@ from yaml import safe_load
 
 
 ROOT = Path(__file__).resolve().parent.parent
-OPEN_CDM_REPOSITORY = "https://github.com/ClouGence/open-cdm.git"
 VERSION_NUMBER = r"(?:0|[1-9][0-9]*)"
 TAG_PATTERN = re.compile(
-    rf"v({VERSION_NUMBER}\.{VERSION_NUMBER}\.{VERSION_NUMBER}(?:-rc\.{VERSION_NUMBER})?)"
+    rf"(?:tag-|v)({VERSION_NUMBER}\.{VERSION_NUMBER}\.{VERSION_NUMBER}(?:-rc\.{VERSION_NUMBER})?)"
 )
-
-
-def check_upstream_tag(tag: str) -> None:
-    ref = f"refs/tags/{tag}"
-    result = subprocess.run(
-        ["git", "-c", "credential.helper=", "ls-remote", "--exit-code", "--refs", "--tags", OPEN_CDM_REPOSITORY, ref],
-        env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
-        capture_output=True,
-        text=True,
-        timeout=30,
-        check=False,
-    )
-    if result.returncode not in (0, 2):
-        raise SystemExit(f"Could not read the open-cdm tags.\n{result.stderr.strip()}")
-    if ref not in {line.partition("\t")[2] for line in result.stdout.splitlines()}:
-        raise SystemExit(f"open-cdm does not have the release tag {tag}.")
 
 
 def java_version() -> str:
@@ -83,21 +65,20 @@ def check_sdk_versions(version: str) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Check SDK package versions against a public open-cdm tag.")
+    parser = argparse.ArgumentParser(description="Check the SDK package versions for a release tag.")
     parser.add_argument("tag")
     tag = parser.parse_args().tag
     match = TAG_PATTERN.fullmatch(tag)
     if match is None:
-        raise SystemExit(f"Expected an open-cdm tag in the form vX.Y.Z or vX.Y.Z-rc.N. Got {tag!r}.")
+        raise SystemExit(f"Expected an SDK tag such as tag-0.1.0, tag-0.1.0-rc.1, or v0.1.0. Got {tag!r}.")
 
     release_versions = json.loads((ROOT / ".github/release-versions.json").read_text(encoding="utf-8"))
     sdk_version = release_versions.get(tag, match[1])
     if not isinstance(sdk_version, str) or not sdk_version:
         raise SystemExit(f"Expected a package version string for {tag} in .github/release-versions.json.")
 
-    check_upstream_tag(tag)
     check_sdk_versions(sdk_version)
-    print(f"Verified open-cdm tag {tag} and SDK package version {sdk_version} for all three SDKs.")
+    print(f"Verified SDK package version {sdk_version} for all three SDKs on tag {tag}.")
 
 
 if __name__ == "__main__":
