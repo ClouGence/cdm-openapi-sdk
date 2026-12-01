@@ -12,21 +12,21 @@ If your CloudDM release carries forward the same OpenAPI, use the most recent en
 | --- | --- |
 | `4.9.0` | `0.1.0` |
 
-Open the release tagged with the open-cdm version in the table, such as `v4.9.0`, and download the asset for your language and SDK version.
+Open the release tagged with the open-cdm version in the table, such as `v4.9.0`, and download the archive for your language and SDK version. [GitHub Releases](https://github.com/ClouGence/cdm-openapi-sdk/releases)
 
-Replace `<version>` in the installation examples with the version in the downloaded filename. [GitHub Releases](https://github.com/ClouGence/cdm-openapi-sdk/releases)
+| SDK | Release archive | Package inside |
+| --- | --- | --- |
+| Java | `cdm_openapi_sdk-<version>-java.tar.gz` | `cdm-openapi-sdk-<version>.jar` |
+| Python | `cdm_openapi_sdk-<version>-python.tar.gz` | `cdm_openapi_sdk-<version>-py3-none-any.whl` |
+| TypeScript for Node.js | `cdm_openapi_sdk-<version>-ts.tar.gz` | `clougence-cdm-openapi-sdk-<version>.tgz` |
 
-| SDK | Release asset |
-| --- | --- |
-| Java | `cdm-openapi-sdk-<version>.jar` |
-| Python | `cdm_openapi_sdk-<version>-py3-none-any.whl` |
-| TypeScript for Node.js | `clougence-cdm-openapi-sdk-<version>.tgz` |
+Extract the archive and use the extracted package filename in the installation example below.
 
 ## Connect to CloudDM
 
 ## Java
 
-Copy the downloaded JAR into your application's `libs/` directory. 
+Copy the extracted JAR into your application's `libs/` directory.
 
 Add the JAR and its dependencies to your application's Gradle build or other package management method.
 
@@ -71,7 +71,7 @@ public class Example {
 
 ## Python
 
-Install the downloaded wheel in your application's Python 3.11 or later environment.
+Install the extracted wheel in your application's Python 3.11 or later environment.
 
 ```sh
 python3 -m pip install './cdm_openapi_sdk-<version>-py3-none-any.whl'
@@ -96,7 +96,7 @@ with CloudDmClient(
 
 ## TypeScript for Node.js
 
-Use Node.js 22 or later. Install the downloaded tarball from your application's directory.
+Use Node.js 22 or later. Install the extracted npm tarball from your application's directory.
 
 ```sh
 npm install './clougence-cdm-openapi-sdk-<version>.tgz'

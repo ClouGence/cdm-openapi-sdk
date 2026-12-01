@@ -17,10 +17,18 @@ After generation, build each SDK with its own toolchain.
 | SDK | Build command | Package output |
 | --- | --- | --- |
 | Java (Gradle Wrapper, JDK 17+) | `(cd sdk/java && ./gradlew build)` | `sdk/java/build/libs/` |
-| Python (Python 3.11+ with `build` installed) | `python3 -m build sdk/python` | `sdk/python/dist/` |
+| Python (Python 3.11+ with `build` installed) | `python3 -m build --wheel sdk/python` | `sdk/python/dist/*.whl` |
 | TypeScript (Node.js 22+ and npm) | `(cd sdk/typescript && npm ci && npm pack)` | `sdk/typescript/*.tgz` |
 
-GitHub Actions runs generation and all three builds on pull requests, pushes to `main`, tag pushes, and manual dispatch. The successful run stores its packages in the `cdm-openapi-sdks` workflow artifact. [Build SDKs workflow](.github/workflows/build-sdks.yml)
+After building the SDKs, run the following command in the Python build environment.
+
+```sh
+python3 scripts/package-sdks.py
+```
+
+This creates three release archives in `dist/release/`. Each archive contains the installable package for its language.
+
+GitHub Actions runs generation, builds, and release packaging on pull requests, pushes to `main`, tag pushes, and manual dispatch. The successful run stores the three release archives in the `cdm-openapi-sdks` workflow artifact. [Build SDKs workflow](.github/workflows/build-sdks.yml)
 
 ## Publish a GitHub Release
 
@@ -47,4 +55,4 @@ python3 scripts/check-release-tag.py v4.9.0
 
 1. Commit the changes and create and push the matching SDK tag. The tag build checks that the upstream tag exists and all package and generator versions match the expected SDK version before building.
 2. Open the successful **Build SDKs** run for that tag. Download and extract `cdm-openapi-sdks` from the run's **Artifacts** section.
-3. Draft a GitHub Release using the existing tag. Attach the main Java JAR, the Python wheel and source distribution, and the npm tarball as individual assets. Mark RCs as pre-releases. Publish the release so users can download the packages from **Assets**. [GitHub Releases](https://github.com/ClouGence/cdm-openapi-sdk/releases)
+3. Draft a GitHub Release using the existing tag. Attach the `-java.tar.gz`, `-python.tar.gz`, and `-ts.tar.gz` archives as individual assets. Mark RCs as pre-releases. Publish the release so users can download the archives from **Assets**. [GitHub Releases](https://github.com/ClouGence/cdm-openapi-sdk/releases)

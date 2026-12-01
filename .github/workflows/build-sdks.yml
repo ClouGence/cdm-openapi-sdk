@@ -57,7 +57,7 @@ jobs:
         run: ./gradlew --no-daemon build
 
       - name: Build the Python SDK
-        run: python -m build sdk/python
+        run: python -m build --wheel sdk/python
 
       - name: Build the TypeScript SDK
         working-directory: sdk/typescript
@@ -65,13 +65,12 @@ jobs:
           npm ci
           npm pack
 
-      - name: Upload SDK packages
+      - name: Package SDK release archives
+        run: python scripts/package-sdks.py
+
+      - name: Upload SDK release archives
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cdm-openapi-sdks
-          path: |
-            sdk/java/build/libs/*.jar
-            sdk/python/dist/*.whl
-            sdk/python/dist/*.tar.gz
-            sdk/typescript/*.tgz
+          path: dist/release/*.tar.gz
           if-no-files-found: error
