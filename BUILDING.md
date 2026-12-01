@@ -24,7 +24,11 @@ GitHub Actions runs generation and all three builds on pull requests, pushes to 
 
 ## Publish a GitHub Release
 
-When a CloudDM release changes the OpenAPI, update the contract and the SDKs. Use the same Git tag as open-cdm, with the corresponding version in the following files. [open-cdm tags](https://github.com/ClouGence/open-cdm/tags)
+When a CloudDM release changes the OpenAPI, update the contract and the SDKs. Use the same Git tag as open-cdm. [open-cdm tags](https://github.com/ClouGence/open-cdm/tags)
+
+The package version defaults to the tag without its leading `v`. Set an explicit mapping when the SDK package version differs. For `v4.9.0`, the mapped SDK package version is `0.1.0`. Record each release's compatibility in the README. [Release version map](.github/release-versions.json) · [README](README.md#download)
+
+Set the SDK package version in the following files.
 
 | SDK | Package version | Generator version |
 | --- | --- | --- |
@@ -32,15 +36,15 @@ When a CloudDM release changes the OpenAPI, update the contract and the SDKs. Us
 | Python | `sdk/python/pyproject.toml` | `packageVersion` in `sdk/python/generator.yaml` |
 | TypeScript | `sdk/typescript/package.json` and `sdk/typescript/package-lock.json` | `npmVersion` in `sdk/typescript/generator.yaml` |
 
-For `v4.8.0`, the package version is `4.8.0`. For `v4.3.0-rc.1`, use `4.3.0-rc.1` in Java and TypeScript and the equivalent PEP 440 version `4.3.0rc1` in Python. [Python version specifiers](https://packaging.python.org/en/latest/specifications/version-specifiers/)
+For an SDK package version of `4.3.0-rc.1`, use that version in Java and TypeScript and the equivalent PEP 440 version `4.3.0rc1` in Python. [Python version specifiers](https://packaging.python.org/en/latest/specifications/version-specifiers/)
 
-With JDK 17 and Python 3.11 or later, check the versions locally before creating the tag. Replace `v4.8.0` with the release you are preparing.
+Once the upstream tag exists, use JDK 17 and Python 3.11 or later to run the checks before creating the SDK tag. Replace `v4.9.0` with the release you are preparing.
 
 ```sh
 python3 -m pip install packaging PyYAML
-python3 scripts/check-release-tag.py v4.8.0
+python3 scripts/check-release-tag.py v4.9.0
 ```
 
-1. Commit the changes and create and push the matching SDK tag. The tag build checks that the upstream tag exists and all version declarations agree before building.
+1. Commit the changes and create and push the matching SDK tag. The tag build checks that the upstream tag exists and all package and generator versions match the expected SDK version before building.
 2. Open the successful **Build SDKs** run for that tag. Download and extract `cdm-openapi-sdks` from the run's **Artifacts** section.
 3. Draft a GitHub Release using the existing tag. Attach the main Java JAR, the Python wheel and source distribution, and the npm tarball as individual assets. Mark RCs as pre-releases. Publish the release so users can download the packages from **Assets**. [GitHub Releases](https://github.com/ClouGence/cdm-openapi-sdk/releases)

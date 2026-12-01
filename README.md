@@ -12,7 +12,7 @@ If your CloudDM release carries forward the same OpenAPI, use the most recent en
 | --- | --- |
 | `4.9.0` | `0.1.0` |
 
-Download the asset for your language and SDK version. 
+Open the release tagged with the open-cdm version in the table, such as `v4.9.0`, and download the asset for your language and SDK version.
 
 Replace `<version>` in the installation examples with the version in the downloaded filename. [GitHub Releases](https://github.com/ClouGence/cdm-openapi-sdk/releases)
 

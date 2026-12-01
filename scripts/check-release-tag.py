@@ -79,7 +79,7 @@ def check_sdk_versions(version: str) -> None:
         if actual != expected:
             mismatches.append(f"  {source} declares {declared!r}, expected {expected!r}.")
     if mismatches:
-        raise SystemExit(f"SDK versions do not match open-cdm tag v{version}.\n" + "\n".join(mismatches))
+        raise SystemExit(f"Expected SDK package version {version}.\n" + "\n".join(mismatches))
 
 
 def main() -> None:
@@ -90,9 +90,14 @@ def main() -> None:
     if match is None:
         raise SystemExit(f"Expected an open-cdm tag in the form vX.Y.Z or vX.Y.Z-rc.N. Got {tag!r}.")
 
+    release_versions = json.loads((ROOT / ".github/release-versions.json").read_text(encoding="utf-8"))
+    sdk_version = release_versions.get(tag, match[1])
+    if not isinstance(sdk_version, str) or not sdk_version:
+        raise SystemExit(f"Expected a package version string for {tag} in .github/release-versions.json.")
+
     check_upstream_tag(tag)
-    check_sdk_versions(match[1])
-    print(f"Java, Python, and TypeScript SDK versions match open-cdm tag {tag}.")
+    check_sdk_versions(sdk_version)
+    print(f"Verified open-cdm tag {tag} and SDK package version {sdk_version} for all three SDKs.")
 
 
 if __name__ == "__main__":
