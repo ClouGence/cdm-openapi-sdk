@@ -51,6 +51,13 @@ for language in "${languages[@]}"; do
     cp -- "$repo_root/LICENSE" "$staging_dir/$language/LICENSE"
 done
 
+# Use the host Fetch types in the Node.js SDK declarations.
+typescript_runtime="$staging_dir/typescript/src/runtime.ts"
+sed -e "s/WindowOrWorkerGlobalScope\['fetch'\]/(url: string, init: RequestInit) => Promise<Response>/" \
+    -e "s/RequestCredentials/NonNullable<RequestInit['credentials']>/g" \
+    "$typescript_runtime" > "$typescript_runtime.node"
+mv -- "$typescript_runtime.node" "$typescript_runtime"
+
 for language in "${languages[@]}"; do
     output_dir="$repo_root/sdk/$language/generated"
     rm -rf -- "$output_dir"

@@ -1,4 +1,10 @@
 generatorName: typescript-fetch
+openapiGeneratorIgnoreList:
+  - /package.json
+  - /tsconfig.json
+  - /tsconfig.esm.json
+typeMappings:
+  integer+int64: string
 additionalProperties:
   npmName: '@clougence/cdm-openapi-sdk'
   npmVersion: 0.1.0

@@ -1,85 +1,79 @@
 # cdm-openapi-sdk
 
-Java, Python, and TypeScript SDKs for the CloudDM OpenAPI.
+Java, Python, and TypeScript SDKs for CloudDM OpenAPI. The clients sign requests automatically.
 
-## Generate the SDKs
+## Download
 
-Run the generator with JDK 17 or later, Bash, `curl`, and either `sha256sum` or `shasum`.
+Use the table to find the SDK version for your open-cdm version. If your CloudDM release carries forward the same OpenAPI, use the most recent entry at or before your installed version.
 
-```sh
-./scripts/generate.sh
-```
+| open-cdm version | SDK version |
+| --- | --- |
+| `4.9.0` | `0.1.0` |
 
-The command validates `spec/openapi-v1.yaml` and generates all three SDKs with OpenAPI Generator 7.28.0. Each SDK's `generator.yaml` defines its generation settings. Regeneration replaces the three `generated/` directories after generation succeeds.
+Download the asset for your language and SDK version. Replace `<version>` in the installation examples with the version in the downloaded filename. [GitHub Releases](https://github.com/ClouGence/cdm-openapi-sdk/releases)
 
-## Build an SDK
+| SDK | Release asset |
+| --- | --- |
+| Java | `cdm-openapi-sdk-<version>.jar` |
+| Python | `cdm_openapi_sdk-<version>-py3-none-any.whl` |
+| TypeScript for Node.js | `clougence-cdm-openapi-sdk-<version>.tgz` |
 
-After generation, build any SDK independently with its own toolchain.
+## Connect to CloudDM
 
-| SDK | Build command | Package output |
-| --- | --- | --- |
-| Java (Gradle Wrapper, JDK 17+) | `(cd sdk/java && ./gradlew build)` | `sdk/java/build/libs/` |
-| Python (Python 3.11+ with `build` installed) | `python3 -m build sdk/python` | `sdk/python/dist/` |
-| TypeScript (Node.js and npm) | `(cd sdk/typescript/generated && npm install && npm pack)` | `sdk/typescript/generated/*.tgz` |
+Set `CLOUDDM_BASE_URL` to your CloudDM installation URL, including any context path. Set `CLOUDDM_ACCESS_KEY_ID` and `CLOUDDM_SECRET_KEY` to the credentials of a subaccount authorized to call the OpenAPI.
 
-## Use the SDKs
+## Java
 
-Set `CLOUDDM_BASE_URL` to your CloudDM installation URL, including any context path. For a local installation, use `http://127.0.0.1:8222`. Set `CLOUDDM_ACCESS_KEY_ID` and `CLOUDDM_SECRET_KEY` to the calling subaccount's credentials.
-
-### Java
-
-To use the SDK from this checkout, include its Gradle build in your application's `settings.gradle` after generating the sources.
+Copy the downloaded JAR into your application's `libs/` directory. Add the JAR and its dependencies to your application's Gradle build.
 
 ```groovy
-includeBuild('/path/to/cdm-openapi-sdk/sdk/java')
-```
+repositories {
+    mavenCentral()
+}
 
-Declare the SDK dependency in the application's `build.gradle`.
-
-```groovy
 dependencies {
-    implementation 'com.clougence:cdm-openapi-sdk:0.1.0'
+    implementation files('libs/cdm-openapi-sdk-<version>.jar')
+    implementation 'com.google.code.findbugs:jsr305:3.0.2'
+    implementation 'com.google.code.gson:gson:2.10.1'
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+    implementation 'org.openapitools:jackson-databind-nullable:0.2.13'
+
+    runtimeOnly 'com.squareup.okhttp3:logging-interceptor:4.12.0'
+    runtimeOnly 'io.gsonfire:gson-fire:1.9.0'
+    runtimeOnly 'jakarta.ws.rs:jakarta.ws.rs-api:2.1.6'
+    runtimeOnly 'org.apache.commons:commons-lang3:3.18.0'
 }
 ```
 
-Create a `CloudDmClient` with the installation URL and the calling subaccount's credentials. All four API groups returned by the client sign requests automatically.
-
 ```java
+import com.clougence.cdm.openapi.ApiException;
 import com.clougence.cdm.openapi.CloudDmClient;
+import com.clougence.cdm.openapi.model.DataSourcePage;
 import com.clougence.cdm.openapi.model.ListDataSourcesRequest;
 
-CloudDmClient client = new CloudDmClient(
-        System.getenv("CLOUDDM_BASE_URL"),
-        System.getenv("CLOUDDM_ACCESS_KEY_ID"),
-        System.getenv("CLOUDDM_SECRET_KEY"));
+public class Example {
+    public static void main(String[] args) throws ApiException {
+        CloudDmClient client = new CloudDmClient(
+                System.getenv("CLOUDDM_BASE_URL"),
+                System.getenv("CLOUDDM_ACCESS_KEY_ID"),
+                System.getenv("CLOUDDM_SECRET_KEY"));
 
-var types = client.listDataSourceTypes().getData();
-var page = client.dataSources().listDataSources(
-        new ListDataSourcesRequest().pageNumber(1).pageSize(20)).getData();
+        DataSourcePage page = client.dataSources().listDataSources(
+                new ListDataSourcesRequest().pageNumber(1).pageSize(20)).getData();
+        System.out.println(page.getItems());
+    }
+}
 ```
 
-The 21 V1 operations are available through these groups.
+SQL result cells sent as JSON numbers use `BigDecimal`. `CloudDmApiException` exposes the HTTP status, CloudDM error code, server message, and request ID.
 
-| Client method | Operations | Example |
-| --- | ---: | --- |
-| `dataSources()` | 10 | `listDataSources`, `getDataSource`, `createDataSource` |
-| `metadata()` | 3 | `listNamespaces`, `listTables`, `getTable` |
-| `data()` | 1 | `executeOperation` |
-| `accounts()` | 7 | `listSubAccounts`, `createSubAccount`, `setSubAccountRole` |
+## Python
 
-For management writes, pass a stable `Idempotency-Key` to the API method. For a subaccount creation that may need replay, use `client.prepareCreateSubAccount(key, request)`. Each call to `execute()` sends the captured body with the same key and a fresh signature. The returned `ApiResponse` exposes the HTTP status and the CloudDM response envelope.
-
-`CloudDmApiException` exposes the HTTP status, CloudDM error code, server message, and request ID for unsuccessful HTTP responses. Transport failures are reported as `ApiException`. Numeric SQL result cells returned by `client.data().executeOperation(...)` are represented as `BigDecimal`.
-
-### Python
-
-Build the wheel and install it into your Python 3.11 or later environment. Run this command from the SDK repository root.
+Install the downloaded wheel in your application's Python 3.11 or later environment.
 
 ```sh
-python3 -m pip install sdk/python/dist/cdm_openapi_sdk-0.1.0-py3-none-any.whl
+python3 -m pip install './cdm_openapi_sdk-<version>-py3-none-any.whl'
 ```
-
-Create a `CloudDmClient` to sign requests automatically. The context manager releases pooled connections on exit.
 
 ```python
 import os
@@ -92,56 +86,50 @@ with CloudDmClient(
     os.environ["CLOUDDM_ACCESS_KEY_ID"],
     os.environ["CLOUDDM_SECRET_KEY"],
 ) as client:
-    print(client.list_data_source_types().data)
-    page = client.data_sources.list_data_sources(ListDataSourcesRequest(page_number=1, page_size=20))
-    print(page.data.items)
+    page = client.data_sources.list_data_sources(
+        ListDataSourcesRequest(page_number=1, page_size=20)
+    ).data
+    print(page.items)
 ```
 
-The 21 V1 operations are available through `client.data_sources`, `client.metadata`, `client.data`, and `client.accounts`. Pass an idempotency key to management writes. `client.prepare_create_sub_account(key, request)` captures the request body and key. Each explicit `execute()` call sends that body with fresh signing headers.
+SQL result cells sent as JSON numbers use `Decimal` for decimals and `int` for integers. `CloudDmApiException` exposes `status`, `error_code`, `server_message`, and `request_id`.
 
-`CloudDmApiException` exposes `status`, `error_code`, `server_message`, and `request_id`. SQL rows returned by `client.data.execute_operation(...)` use `Decimal` for JSON decimals and Python `int` for integers.
+## TypeScript for Node.js
 
-### TypeScript for Node.js
-
-Install the built npm package from your application's directory.
+Use Node.js 22 or later. Install the downloaded tarball from your application's directory.
 
 ```sh
-npm install /path/to/cdm-openapi-sdk/sdk/typescript/generated/clougence-cdm-openapi-sdk-0.1.0.tgz
+npm install './clougence-cdm-openapi-sdk-<version>.tgz'
 ```
 
-The generated package includes TypeScript declarations. The following Node.js example supplies a fresh signature to `Configuration.apiKey` for a single `listDataSourceTypes` call with body `{}`.
+```typescript
+import { CloudDmClient } from '@clougence/cdm-openapi-sdk';
 
-```javascript
-const { createHash, createHmac, randomUUID } = require('node:crypto');
-const { Configuration, DataSourcesApi } = require('@clougence/cdm-openapi-sdk');
+const client = new CloudDmClient(
+    process.env.CLOUDDM_BASE_URL!,
+    process.env.CLOUDDM_ACCESS_KEY_ID!,
+    process.env.CLOUDDM_SECRET_KEY!,
+);
 
-const accessKeyId = process.env.CLOUDDM_ACCESS_KEY_ID;
-const method = 'HmacSHA256';
-const timestamp = new Date().toISOString();
-const nonce = randomUUID();
-const path = '/api/open/v1/datasource/listDataSourceTypes';
-const bodyDigest = createHash('sha256').update('{}').digest('hex');
-const message = ['POST', path, '', accessKeyId, method, timestamp, nonce, '', bodyDigest].join('\n');
-const signature = createHmac('sha256', process.env.CLOUDDM_SECRET_KEY).update(message).digest('base64');
-
-const headers = {
-    AccessKeyId: accessKeyId,
-    SignatureMethod: method,
-    Timestamp: timestamp,
-    SignatureNonce: nonce,
-    Signature: signature,
-};
-const config = new Configuration({
-    basePath: process.env.CLOUDDM_BASE_URL.replace(/\/+$/, ''),
-    apiKey: (name) => headers[name],
-});
-
-new DataSourcesApi(config).listDataSourceTypes({ body: {} })
-    .then((response) => console.log(response.data))
-    .catch((error) => {
-        console.error(error);
-        process.exitCode = 1;
+async function main() {
+    const { data: page } = await client.dataSources.listDataSources({
+        listDataSourcesRequest: { pageNumber: 1, pageSize: 20 },
     });
+    console.log(page.items);
+}
+
+main().catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+});
 ```
 
-For other TypeScript calls, compute the signature from the exact outgoing body, application path, raw query string, and any `Idempotency-Key`. Generate a fresh timestamp and nonce for each send. See the [V1 contract](spec/openapi-v1.yaml) for the signed field order and the management operations that require an idempotency key.
+Pass 64-bit IDs as decimal strings. Response IDs, table pagination totals, and SQL `affectedRows` are also decimal strings. SQL cells sent as JSON numbers use `LosslessNumber`. Use `isLosslessNumber(cell)` and `cell.toString()` to read the exact value. `CloudDmApiException` exposes `statusCode`, `errorCode`, `serverMessage`, and `requestId`.
+
+## API reference
+
+Look for **开放 API** in the CloudDM Documentation Center for endpoints, request and response fields, permissions, and examples. [CloudDM Documentation Center](https://www.cdmgr.com/docs/)
+
+Pass a stable idempotency key to management writes. Each SDK can capture a subaccount creation request for replay with the same key. Use `prepareCreateSubAccount` in Java or TypeScript and `prepare_create_sub_account` in Python.
+
+SDK maintainers can find the generation, packaging, and release steps in the [build and release guide](BUILDING.md).

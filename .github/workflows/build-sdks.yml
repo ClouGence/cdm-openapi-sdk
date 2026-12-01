@@ -1,0 +1,77 @@
+name: Build SDKs
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.event_name != 'push' || !github.event.deleted
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Check out the SDK repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+
+      - name: Install the Python build frontend
+        run: python -m pip install build==1.6.1
+
+      - name: Check the open-cdm tag and SDK versions
+        if: github.ref_type == 'tag'
+        run: |
+          python -m pip install PyYAML==6.0.3
+          python scripts/check-release-tag.py "$GITHUB_REF_NAME"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: sdk/typescript/package-lock.json
+
+      - name: Generate all SDKs from the V1 contract
+        run: ./scripts/generate.sh
+
+      - name: Build the Java SDK
+        working-directory: sdk/java
+        run: ./gradlew --no-daemon build
+
+      - name: Build the Python SDK
+        run: python -m build sdk/python
+
+      - name: Build the TypeScript SDK
+        working-directory: sdk/typescript
+        run: |
+          npm ci
+          npm pack
+
+      - name: Upload SDK packages
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cdm-openapi-sdks
+          path: |
+            sdk/java/build/libs/*.jar
+            sdk/python/dist/*.whl
+            sdk/python/dist/*.tar.gz
+            sdk/typescript/*.tgz
+          if-no-files-found: error

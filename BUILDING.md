@@ -1,0 +1,46 @@
+# Build and release the SDKs
+
+## Generate the source code
+
+Run the generator with JDK 17 or later, Bash, `curl`, and either `sha256sum` or `shasum`.
+
+```sh
+./scripts/generate.sh
+```
+
+The command validates `spec/openapi-v1.yaml` and generates all three SDKs with OpenAPI Generator 7.28.0. Each SDK's `generator.yaml` defines its generation settings. Regeneration replaces the three `generated/` directories after generation succeeds.
+
+## Build the packages
+
+After generation, build each SDK with its own toolchain.
+
+| SDK | Build command | Package output |
+| --- | --- | --- |
+| Java (Gradle Wrapper, JDK 17+) | `(cd sdk/java && ./gradlew build)` | `sdk/java/build/libs/` |
+| Python (Python 3.11+ with `build` installed) | `python3 -m build sdk/python` | `sdk/python/dist/` |
+| TypeScript (Node.js 22+ and npm) | `(cd sdk/typescript && npm ci && npm pack)` | `sdk/typescript/*.tgz` |
+
+GitHub Actions runs generation and all three builds on pull requests, pushes to `main`, tag pushes, and manual dispatch. The successful run stores its packages in the `cdm-openapi-sdks` workflow artifact. [Build SDKs workflow](.github/workflows/build-sdks.yml)
+
+## Publish a GitHub Release
+
+When a CloudDM release changes the OpenAPI, update the contract and the SDKs. Use the same Git tag as open-cdm, with the corresponding version in the following files. [open-cdm tags](https://github.com/ClouGence/open-cdm/tags)
+
+| SDK | Package version | Generator version |
+| --- | --- | --- |
+| Java | `sdk/java/build.gradle` | `artifactVersion` in `sdk/java/generator.yaml` |
+| Python | `sdk/python/pyproject.toml` | `packageVersion` in `sdk/python/generator.yaml` |
+| TypeScript | `sdk/typescript/package.json` and `sdk/typescript/package-lock.json` | `npmVersion` in `sdk/typescript/generator.yaml` |
+
+For `v4.8.0`, the package version is `4.8.0`. For `v4.3.0-rc.1`, use `4.3.0-rc.1` in Java and TypeScript and the equivalent PEP 440 version `4.3.0rc1` in Python. [Python version specifiers](https://packaging.python.org/en/latest/specifications/version-specifiers/)
+
+With JDK 17 and Python 3.11 or later, check the versions locally before creating the tag. Replace `v4.8.0` with the release you are preparing.
+
+```sh
+python3 -m pip install packaging PyYAML
+python3 scripts/check-release-tag.py v4.8.0
+```
+
+1. Commit the changes and create and push the matching SDK tag. The tag build checks that the upstream tag exists and all version declarations agree before building.
+2. Open the successful **Build SDKs** run for that tag. Download and extract `cdm-openapi-sdks` from the run's **Artifacts** section.
+3. Draft a GitHub Release using the existing tag. Attach the main Java JAR, the Python wheel and source distribution, and the npm tarball as individual assets. Mark RCs as pre-releases. Publish the release so users can download the packages from **Assets**. [GitHub Releases](https://github.com/ClouGence/cdm-openapi-sdk/releases)
