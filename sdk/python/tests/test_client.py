@@ -11,7 +11,10 @@ from urllib.parse import urlsplit
 
 from cdm_openapi_sdk.client import CloudDmApiException, CloudDmClient
 from cdm_openapi_sdk.exceptions import ApiException
-from cdm_openapi_sdk.models import CreateSubAccountRequest, ExecuteOperationRequest, ListDataSourcesRequest
+from cdm_openapi_sdk.models import (
+    CreateRoleRequest, CreateSubAccountRequest, ExecuteOperationRequest, ListDataSourcesRequest,
+    RoleByIdRequest, RoleResPath,
+)
 from cdm_openapi_sdk.models.sql_result_set import SqlResultSet
 from cdm_openapi_sdk.models.sql_update_count import SqlUpdateCount
 
@@ -22,6 +25,9 @@ SECRET_KEY = "fixture-secret-\u6d4b\u8bd5"
 TYPES_PATH = "/api/open/v1/datasource/listDataSourceTypes"
 SOURCES_PATH = "/api/open/v1/datasource/listDataSources"
 CREATE_PATH = "/api/open/v1/account/createSubAccount"
+ROLE_LABELS_PATH = "/api/open/v1/role/listRoleAuthLabels"
+CREATE_ROLE_PATH = "/api/open/v1/role/createRole"
+GET_ROLE_PATH = "/api/open/v1/role/getRole"
 SQL_PATH = "/api/open/v1/data/executeOperation"
 
 
@@ -120,6 +126,34 @@ class CloudDmClientTest(unittest.TestCase):
         self.assertIsNone(self.sent[0][1].get("Idempotency-Key"))
         self.verify_signature(self.sent[0])
 
+    def test_manages_roles_and_replays_prepared_role_creation(self):
+        labels = self.client.list_role_auth_labels()
+        self.assertEqual(labels.data[0].key, "RDP_DS_MANAGE")
+        self.assertEqual(self.sent[0][2], b"{}")
+
+        request = CreateRoleRequest(
+            role_name="analyst",
+            auth_label_list=["DM_QUERY_CONSOLE"],
+            role_res_paths=[RoleResPath(env_id=3), RoleResPath(ds_id=42, path=["sales", "orders"])],
+        )
+        write = self.client.prepare_create_role("role-key", request)
+        first = write.execute()
+        request.role_name = "changed-after-prepare"
+        replay = write.execute()
+        self.assertEqual((first.status_code, replay.status_code), (201, 201))
+        self.assertEqual(first.data.data.role_id, 10)
+        self.assertEqual(self.sent[1][2], self.sent[2][2])
+
+        detail = self.client.roles.get_role(RoleByIdRequest(role_id=10))
+        self.assertEqual(detail.data.role_name, "analyst")
+        self.assertEqual(detail.data.role_res_paths[0].env_id, 3)
+        self.assertEqual(detail.data.role_res_paths[1].ds_id, 42)
+        self.assertEqual(detail.data.role_res_paths[1].path, ["sales", "orders"])
+
+        self.assertEqual(len(self.sent), 4)
+        for sent_request in self.sent:
+            self.verify_signature(sent_request)
+
     def test_keeps_non_json_error_and_does_not_resend_sql(self):
         self.proxy_error = True
         with self.assertRaises(CloudDmApiException) as failed:
@@ -152,6 +186,19 @@ class CloudDmClientTest(unittest.TestCase):
             ]})
         elif path == CREATE_PATH:
             self.create_account(handler, body)
+        elif path == ROLE_LABELS_PATH:
+            self.reply(handler, 200, "labels", [
+                {"key": "RDP_DS_MANAGE", "category": "CAT_RDP_DS", "include": ["RDP_DS_READ"],
+                 "mustSelectAndReadOnly": False},
+            ])
+        elif path == CREATE_ROLE_PATH:
+            self.reply(handler, 201, "role-created", {"roleId": 10, "roleName": "analyst", "innerTag": False})
+        elif path == GET_ROLE_PATH:
+            self.reply(handler, 200, "role-detail", {
+                "roleId": 10, "roleName": "analyst", "innerTag": False,
+                "authLabelList": ["DM_QUERY_CONSOLE"],
+                "roleResPaths": [{"envId": 3}, {"dsId": 42, "path": ["sales", "orders"]}],
+            })
         elif path == SQL_PATH:
             if self.proxy_error:
                 self.send_body(handler, 503, b"<html>proxy response</html>", "text/html", retry_after="0")

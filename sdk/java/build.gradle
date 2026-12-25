@@ -43,6 +43,20 @@ tasks.named('javadoc', Javadoc) {
 
 tasks.named('test', Test) {
     useJUnitPlatform()
+    [
+        'junit.jupiter.conditions.deactivate',
+        'clouddm.baseUrl',
+        'clouddm.accessKeyId',
+        'clouddm.secretKey',
+        'clouddm.test.dataSourceId',
+        'clouddm.test.namespacePath',
+        'clouddm.test.sql'
+    ].each { key ->
+        def value = System.getProperty(key)
+        if (value != null) {
+            systemProperty(key, value)
+        }
+    }
 }
 
 tasks.named('jar', Jar) {

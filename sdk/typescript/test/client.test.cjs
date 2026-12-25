@@ -13,6 +13,9 @@ const SOURCES_PATH = '/api/open/v1/datasource/listDataSources';
 const SOURCE_PATH = '/api/open/v1/datasource/getDataSource';
 const TABLES_PATH = '/api/open/v1/metadata/listTables';
 const CREATE_PATH = '/api/open/v1/account/createSubAccount';
+const ROLE_LABELS_PATH = '/api/open/v1/role/listRoleAuthLabels';
+const CREATE_ROLE_PATH = '/api/open/v1/role/createRole';
+const GET_ROLE_PATH = '/api/open/v1/role/getRole';
 const SQL_PATH = '/api/open/v1/data/executeOperation';
 const MAX_ID = '9223372036854775807';
 const ABOVE_SAFE_ID = '9007199254740993';
@@ -71,6 +74,15 @@ async function withFixture(t) {
                 return reply(201, 'created',
                     `{"uid":"fixture-uid","account":"fixture-user","roleId":${MAX_ID},"enabled":true}`);
             }
+            case ROLE_LABELS_PATH:
+                return reply(200, 'labels',
+                    '[{"key":"RDP_DS_MANAGE","category":"CAT_RDP_DS","include":["RDP_DS_READ"],"mustSelectAndReadOnly":false}]');
+            case CREATE_ROLE_PATH:
+                return reply(201, 'role-created', `{"roleId":${MAX_ID},"roleName":"analyst","innerTag":false}`);
+            case GET_ROLE_PATH:
+                return reply(200, 'role-detail',
+                    `{"roleId":${MAX_ID},"roleName":"analyst","innerTag":false,"authLabelList":["DM_QUERY_CONSOLE"],`
+                    + `"roleResPaths":[{"envId":${ABOVE_SAFE_ID}},{"dsId":${MAX_ID},"path":["sales","orders"]}]}`);
             default:
                 return reply(404, 'missing', 'null', 'NOT_FOUND');
         }
@@ -231,4 +243,44 @@ test('preserves proxy errors and does not resend or redirect a SQL request', asy
     });
     assert.equal(fixture.requests.length, 2);
     fixture.requests.forEach(verifySignature);
+});
+
+test('manages roles and round-trips int64 IDs in roleResPaths', async (t) => {
+    const { client, requests } = await withFixture(t);
+    assert.equal((await client.listRoleAuthLabels()).data[0].key, 'RDP_DS_MANAGE');
+    assert.equal(requests[0].bytes.toString(), '{}');
+
+    const createRoleRequest = {
+        roleName: 'analyst',
+        authLabelList: ['DM_QUERY_CONSOLE'],
+        roleResPaths: [{ envId: ABOVE_SAFE_ID }, { dsId: MAX_ID, path: ['sales', 'orders'] }],
+    };
+    const write = client.prepareCreateRole('role-key', createRoleRequest);
+    const first = await write.execute();
+    createRoleRequest.roleName = 'changed-after-prepare';
+    const replay = await write.execute();
+    assert.equal(first.raw.status, 201);
+    assert.equal(replay.raw.status, 201);
+    assert.equal((await first.value()).data.roleId, MAX_ID);
+    assert.deepEqual(requests[1].bytes, requests[2].bytes);
+    assert.ok(requests[1].bytes.toString().includes(`"envId":${ABOVE_SAFE_ID}`));
+    assert.ok(requests[1].bytes.toString().includes(`"dsId":${MAX_ID}`));
+
+    const { data: detail } = await client.roles.getRole({ roleByIdRequest: { roleId: MAX_ID } });
+    assert.equal(detail.roleId, MAX_ID);
+    assert.equal(detail.roleResPaths[0].envId, ABOVE_SAFE_ID);
+    assert.equal(detail.roleResPaths[1].dsId, MAX_ID);
+    assert.deepEqual(detail.roleResPaths[1].path, ['sales', 'orders']);
+
+    await assert.rejects(client.roles.createRole({
+        idempotencyKey: 'bad-role-id',
+        createRoleRequest: {
+            roleName: 'bad',
+            authLabelList: ['DM_QUERY_CONSOLE'],
+            roleResPaths: [{ dsId: '9223372036854775808' }],
+        },
+    }), (error) => error instanceof FetchError && /positive int64 decimal string/.test(error.cause.message));
+
+    assert.equal(requests.length, 4);
+    requests.forEach(verifySignature);
 });

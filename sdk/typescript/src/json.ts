@@ -1,9 +1,17 @@
 import { isLosslessNumber, isSafeNumber, LosslessNumber, parse, stringify } from 'lossless-json';
 
-// V1 request IDs are top-level properties of the JSON body.
+// Top-level V1 request IDs and nested roleResPaths IDs.
 const REQUEST_ID_FIELDS = ['dataSourceId', 'envId', 'clusterId', 'roleId'];
-const INT64_FIELDS = new Set([...REQUEST_ID_FIELDS, 'affectedRows']);
+const ROLE_RES_PATH_ID_FIELDS = ['envId', 'dsId'];
+const INT64_FIELDS = new Set([...REQUEST_ID_FIELDS, 'dsId', 'affectedRows']);
 const MAX_INT64 = 9223372036854775807n;
+
+function encodePositiveInt64(field: string, id: unknown): LosslessNumber {
+    if (typeof id !== 'string' || !/^[1-9][0-9]{0,18}$/.test(id) || BigInt(id) > MAX_INT64) {
+        throw new TypeError(`${field} must be a positive int64 decimal string.`);
+    }
+    return new LosslessNumber(id);
+}
 
 export function encodeRequestBody(text: string): string {
     const body: unknown = parse(text);
@@ -14,11 +22,20 @@ export function encodeRequestBody(text: string): string {
     const properties = body as Record<string, unknown>;
     for (const field of REQUEST_ID_FIELDS) {
         if (Object.hasOwn(properties, field)) {
-            const id = properties[field];
-            if (typeof id !== 'string' || !/^[1-9][0-9]{0,18}$/.test(id) || BigInt(id) > MAX_INT64) {
-                throw new TypeError(`${field} must be a positive int64 decimal string.`);
+            properties[field] = encodePositiveInt64(field, properties[field]);
+        }
+    }
+    if (Array.isArray(properties.roleResPaths)) {
+        for (const entry of properties.roleResPaths) {
+            if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) {
+                continue;
             }
-            properties[field] = new LosslessNumber(id);
+            const record = entry as Record<string, unknown>;
+            for (const field of ROLE_RES_PATH_ID_FIELDS) {
+                if (Object.hasOwn(record, field) && record[field] !== null && record[field] !== undefined) {
+                    record[field] = encodePositiveInt64(field, record[field]);
+                }
+            }
         }
     }
     return stringify(properties)!;
