@@ -21,10 +21,13 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import com.clougence.cdm.openapi.model.CreateRoleRequest;
 import com.clougence.cdm.openapi.model.CreateSubAccountRequest;
 import com.clougence.cdm.openapi.model.ExecuteOperationRequest;
 import com.clougence.cdm.openapi.model.ListDataSourceTypesResponse;
 import com.clougence.cdm.openapi.model.ListDataSourcesRequest;
+import com.clougence.cdm.openapi.model.RoleByIdRequest;
+import com.clougence.cdm.openapi.model.RoleResPath;
 import com.sun.net.httpserver.Headers;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
@@ -125,6 +128,37 @@ class CloudDmClientTest {
     }
 
     @Test
+    void managesRolesAndReplaysPreparedRoleCreation() throws Exception {
+        var labels = client.listRoleAuthLabels();
+        assertEquals("RDP_DS_MANAGE", labels.getData().get(0).getKey());
+        assertEquals("{}", new String(sent.get(0).body(), UTF_8));
+
+        var createRequest = new CreateRoleRequest().roleName("analyst")
+            .authLabelList(List.of("DM_QUERY_CONSOLE"))
+            .roleResPaths(List.of(new RoleResPath().envId(3L), new RoleResPath().dsId(42L).path(List.of("sales", "orders"))));
+        var write = client.prepareCreateRole("role-key", createRequest);
+        var first = write.execute();
+        createRequest.roleName("changed-after-prepare");
+        var replay = write.execute();
+        assertEquals(201, first.getStatusCode());
+        assertEquals(201, replay.getStatusCode());
+        assertEquals(10L, first.getData().getData().getRoleId());
+        assertArrayEquals(sent.get(1).body(), sent.get(2).body());
+
+        var detail = client.roles().getRole(new RoleByIdRequest().roleId(10L));
+        assertEquals("analyst", detail.getData().getRoleName());
+        assertEquals(2, detail.getData().getRoleResPaths().size());
+        assertEquals(3L, detail.getData().getRoleResPaths().get(0).getEnvId());
+        assertEquals(42L, detail.getData().getRoleResPaths().get(1).getDsId());
+        assertEquals(List.of("sales", "orders"), detail.getData().getRoleResPaths().get(1).getPath());
+
+        assertEquals(4, sent.size());
+        for (SentRequest request : sent) {
+            verifySignature(request);
+        }
+    }
+
+    @Test
     void retainsProxyErrorsAndDoesNotAutomaticallyResendSql() throws Exception {
         returnProxyError = true;
         var failure = assertThrows(CloudDmApiException.class, () -> client.data().executeOperation(sqlRequest()));
@@ -158,6 +192,19 @@ class CloudDmClientTest {
                           "dataSourceType":"MySQL","envId":null,"lifeCycleState":"CREATED"}]}}
                         """);
                 case CONTEXT + "/api/open/v1/account/createSubAccount" -> createAccount(exchange, request);
+                case CONTEXT + "/api/open/v1/role/listRoleAuthLabels" -> reply(exchange, 200, """
+                        {"requestId":"labels","code":"OK","msg":"ok","data":[{
+                          "key":"RDP_DS_MANAGE","category":"CAT_RDP_DS","include":["RDP_DS_READ"],"mustSelectAndReadOnly":false}]}
+                        """);
+                case CONTEXT + "/api/open/v1/role/createRole" -> reply(exchange, 201, """
+                        {"requestId":"role-created","code":"OK","msg":"ok","data":{
+                          "roleId":10,"roleName":"analyst","innerTag":false}}
+                        """);
+                case CONTEXT + "/api/open/v1/role/getRole" -> reply(exchange, 200, """
+                        {"requestId":"role-detail","code":"OK","msg":"ok","data":{
+                          "roleId":10,"roleName":"analyst","innerTag":false,"authLabelList":["DM_QUERY_CONSOLE"],
+                          "roleResPaths":[{"envId":3},{"dsId":42,"path":["sales","orders"]}]}}
+                        """);
                 case CONTEXT + "/api/open/v1/data/executeOperation" -> executeSql(exchange);
                 default -> reply(exchange, 404, "{}");
             }

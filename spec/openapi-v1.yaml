@@ -24,6 +24,8 @@ tags:
     description: SQL execution.
   - name: Accounts
     description: Local subaccounts and assignable roles.
+  - name: Roles
+    description: Roles, role auth labels, and role resource scopes for permission requests.
 security:
   - AccessKeyId: []
     SignatureMethod: []
@@ -603,6 +605,171 @@ paths:
         '405': {$ref: '#/components/responses/MethodNotAllowed'}
         '409': {$ref: '#/components/responses/StateConflict'}
         '500': {$ref: '#/components/responses/InternalError'}
+  /api/open/v1/role/listRoles:
+    post:
+      tags: [Roles]
+      operationId: listRoles
+      summary: List roles
+      description: >-
+        Page through built-in and custom roles under the caller's primary account. Requires role view permission.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ListRolesRequest'
+      responses:
+        '200':
+          description: A page of roles.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListRolesResponse'
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '500': {$ref: '#/components/responses/InternalError'}
+  /api/open/v1/role/getRole:
+    post:
+      tags: [Roles]
+      operationId: getRole
+      summary: Get a role
+      description: >-
+        Get a role's effective auth labels and permission-request resource scope. Requires role view permission.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleByIdRequest'
+      responses:
+        '200':
+          description: The role details.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetRoleResponse'
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '500': {$ref: '#/components/responses/InternalError'}
+  /api/open/v1/role/listRoleAuthLabels:
+    post:
+      tags: [Roles]
+      operationId: listRoleAuthLabels
+      summary: List role auth labels
+      description: >-
+        List the role feature permission labels available on this installation. Requires role view permission.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmptyRequest'
+      responses:
+        '200':
+          description: The available role auth labels.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListRoleAuthLabelsResponse'
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '500': {$ref: '#/components/responses/InternalError'}
+  /api/open/v1/role/createRole:
+    post:
+      tags: [Roles]
+      operationId: createRole
+      summary: Create a custom role
+      description: >-
+        Create a custom role with role auth labels and an optional permission-request resource scope. Requires role management permission. Requested labels must be within the caller's own role permissions.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateRoleRequest'
+      responses:
+        '201':
+          description: The created custom role.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateRoleResponse'
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '409': {$ref: '#/components/responses/StateConflict'}
+        '500': {$ref: '#/components/responses/InternalError'}
+  /api/open/v1/role/updateRole:
+    post:
+      tags: [Roles]
+      operationId: updateRole
+      summary: Update a custom role
+      description: >-
+        Update at least one field of a manageable custom role. Omitted fields are preserved; sending an empty roleResPaths array clears the resource scope to unrestricted. Requires role management permission.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateRoleRequest'
+      responses:
+        '200':
+          description: The identifier of the updated role.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpdateRoleResponse'
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '409': {$ref: '#/components/responses/StateConflict'}
+        '500': {$ref: '#/components/responses/InternalError'}
+  /api/open/v1/role/deleteRole:
+    post:
+      tags: [Roles]
+      operationId: deleteRole
+      summary: Delete a custom role
+      description: >-
+        Delete an unused manageable custom role. Returns STATE_CONFLICT if any subaccount is still assigned to the role. Requires role management permission.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeleteRoleRequest'
+      responses:
+        '200':
+          description: The identifier of the deleted role.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeleteRoleResponse'
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '409': {$ref: '#/components/responses/StateConflict'}
+        '500': {$ref: '#/components/responses/InternalError'}
 components:
   securitySchemes:
     AccessKeyId:
@@ -770,6 +937,29 @@ components:
       type: string
       minLength: 1
       maxLength: 127
+    RoleName:
+      type: string
+      minLength: 1
+      maxLength: 127
+    RoleResPath:
+      type: object
+      additionalProperties: false
+      description: >-
+        One selection record in a custom role's resource scope used to filter the resource tree when subaccounts
+        apply for permissions. Specify exactly one of all=true, envId, or dsId (with optional path).
+      properties:
+        all:
+          type: boolean
+          description: Set to true to select all resources; omit envId, dsId, and path.
+        envId: {$ref: '#/components/schemas/NullableResourceId'}
+        dsId: {$ref: '#/components/schemas/NullableResourceId'}
+        path:
+          type: array
+          nullable: true
+          description: Ordered object names below the data source. Empty or omitted selects the whole data source.
+          items:
+            type: string
+            minLength: 1
 
     EmptyRequest:
       type: object
@@ -1009,6 +1199,68 @@ components:
         uid: {$ref: '#/components/schemas/SubAccountUid'}
         enabled:
           type: boolean
+    ListRolesRequest:
+      type: object
+      additionalProperties: false
+      required: [pageNumber, pageSize]
+      properties:
+        pageNumber: {$ref: '#/components/schemas/PageNumber'}
+        pageSize: {$ref: '#/components/schemas/PageSize'}
+        roleNamePrefix:
+          type: string
+          maxLength: 127
+          description: Case-insensitive role name prefix.
+        innerTag:
+          type: boolean
+          description: Filter by built-in (true) or custom (false) roles.
+    RoleByIdRequest:
+      type: object
+      additionalProperties: false
+      required: [roleId]
+      properties:
+        roleId: {$ref: '#/components/schemas/ResourceId'}
+    CreateRoleRequest:
+      type: object
+      additionalProperties: false
+      required: [roleName, authLabelList]
+      properties:
+        roleName: {$ref: '#/components/schemas/RoleName'}
+        authLabelList:
+          type: array
+          minItems: 1
+          description: Role auth label keys returned by listRoleAuthLabels.
+          items:
+            type: string
+            minLength: 1
+        roleResPaths:
+          type: array
+          description: Optional permission-request resource scope. Omit or send an empty array for no restriction.
+          items: {$ref: '#/components/schemas/RoleResPath'}
+    UpdateRoleRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 2
+      required: [roleId]
+      properties:
+        roleId: {$ref: '#/components/schemas/ResourceId'}
+        roleName: {$ref: '#/components/schemas/RoleName'}
+        authLabelList:
+          type: array
+          minItems: 1
+          description: Replacement role auth label keys. Omit to preserve existing labels.
+          items:
+            type: string
+            minLength: 1
+        roleResPaths:
+          type: array
+          description: Replacement permission-request resource scope. Omit to preserve existing scope; send an empty array to clear to unrestricted.
+          items: {$ref: '#/components/schemas/RoleResPath'}
+    DeleteRoleRequest:
+      type: object
+      additionalProperties: false
+      required: [roleId]
+      properties:
+        roleId: {$ref: '#/components/schemas/ResourceId'}
 
 
     Environment:
@@ -1344,6 +1596,58 @@ components:
         uid: {$ref: '#/components/schemas/SubAccountUid'}
         enabled:
           type: boolean
+    RoleSummary:
+      type: object
+      required: [roleId, roleName, innerTag, authLabelList]
+      properties:
+        roleId: {$ref: '#/components/schemas/ResourceId'}
+        roleName:
+          type: string
+        innerTag:
+          type: boolean
+        authLabelList:
+          type: array
+          items:
+            type: string
+    RoleDetail:
+      allOf:
+        - $ref: '#/components/schemas/RoleSummary'
+        - type: object
+          required: [roleResPaths]
+          properties:
+            roleResPaths:
+              type: array
+              description: Resource scope for permission requests. Empty for built-in roles or unrestricted custom roles.
+              items: {$ref: '#/components/schemas/RoleResPath'}
+    RoleAuthLabel:
+      type: object
+      required: [key, category, include, mustSelectAndReadOnly]
+      properties:
+        key:
+          type: string
+        category:
+          type: string
+          nullable: true
+        include:
+          type: array
+          items:
+            type: string
+        mustSelectAndReadOnly:
+          type: boolean
+    CreatedRole:
+      type: object
+      required: [roleId, roleName, innerTag]
+      properties:
+        roleId: {$ref: '#/components/schemas/ResourceId'}
+        roleName:
+          type: string
+        innerTag:
+          type: boolean
+    RoleIdentifier:
+      type: object
+      required: [roleId]
+      properties:
+        roleId: {$ref: '#/components/schemas/ResourceId'}
 
     EnvironmentPage:
       type: object
@@ -1384,6 +1688,14 @@ components:
         items:
           type: array
           items: {$ref: '#/components/schemas/SubAccountSummary'}
+        total: {$ref: '#/components/schemas/TotalCount'}
+    RolePage:
+      type: object
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/RoleSummary'}
         total: {$ref: '#/components/schemas/TotalCount'}
 
     SuccessResponse:
@@ -1570,3 +1882,47 @@ components:
           required: [data]
           properties:
             data: {$ref: '#/components/schemas/SubAccountEnabledState'}
+    ListRolesResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessResponse'
+        - type: object
+          required: [data]
+          properties:
+            data: {$ref: '#/components/schemas/RolePage'}
+    GetRoleResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessResponse'
+        - type: object
+          required: [data]
+          properties:
+            data: {$ref: '#/components/schemas/RoleDetail'}
+    ListRoleAuthLabelsResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessResponse'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: array
+              items: {$ref: '#/components/schemas/RoleAuthLabel'}
+    CreateRoleResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessResponse'
+        - type: object
+          required: [data]
+          properties:
+            data: {$ref: '#/components/schemas/CreatedRole'}
+    UpdateRoleResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessResponse'
+        - type: object
+          required: [data]
+          properties:
+            data: {$ref: '#/components/schemas/RoleIdentifier'}
+    DeleteRoleResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessResponse'
+        - type: object
+          required: [data]
+          properties:
+            data: {$ref: '#/components/schemas/RoleIdentifier'}
