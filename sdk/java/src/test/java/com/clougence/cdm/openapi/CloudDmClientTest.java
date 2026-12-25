@@ -28,6 +28,7 @@ import com.clougence.cdm.openapi.model.ListDataSourceTypesResponse;
 import com.clougence.cdm.openapi.model.ListDataSourcesRequest;
 import com.clougence.cdm.openapi.model.RoleByIdRequest;
 import com.clougence.cdm.openapi.model.RoleResPath;
+import com.clougence.cdm.openapi.model.UpdateRoleRequest;
 import com.sun.net.httpserver.Headers;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
@@ -152,7 +153,12 @@ class CloudDmClientTest {
         assertEquals(42L, detail.getData().getRoleResPaths().get(1).getDsId());
         assertEquals(List.of("sales", "orders"), detail.getData().getRoleResPaths().get(1).getPath());
 
-        assertEquals(4, sent.size());
+        client.roles().updateRole("role-rename-key", new UpdateRoleRequest().roleId(10L).roleName("analyst-v2"));
+        assertEquals("{\"roleId\":10,\"roleName\":\"analyst-v2\"}", new String(sent.get(4).body(), UTF_8));
+        client.roles().updateRole("role-clear-key", new UpdateRoleRequest().roleId(10L).roleResPaths(List.of()));
+        assertEquals("{\"roleId\":10,\"roleResPaths\":[]}", new String(sent.get(5).body(), UTF_8));
+
+        assertEquals(6, sent.size());
         for (SentRequest request : sent) {
             verifySignature(request);
         }
@@ -204,6 +210,9 @@ class CloudDmClientTest {
                         {"requestId":"role-detail","code":"OK","msg":"ok","data":{
                           "roleId":10,"roleName":"analyst","innerTag":false,"authLabelList":["DM_QUERY_CONSOLE"],
                           "roleResPaths":[{"envId":3},{"dsId":42,"path":["sales","orders"]}]}}
+                        """);
+                case CONTEXT + "/api/open/v1/role/updateRole" -> reply(exchange, 200, """
+                        {"requestId":"role-updated","code":"OK","msg":"ok","data":{"roleId":10}}
                         """);
                 case CONTEXT + "/api/open/v1/data/executeOperation" -> executeSql(exchange);
                 default -> reply(exchange, 404, "{}");
