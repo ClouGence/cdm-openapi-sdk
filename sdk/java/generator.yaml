@@ -17,6 +17,7 @@ additionalProperties:
   apiPackage: com.clougence.cdm.openapi.api
   modelPackage: com.clougence.cdm.openapi.model
   hideGenerationTimestamp: true
+  containerDefaultToNull: true
   disallowAdditionalPropertiesIfNotPresent: false
   licenseName: Apache-2.0
   licenseUrl: https://www.apache.org/licenses/LICENSE-2.0

@@ -1,8 +1,8 @@
 import type { LosslessNumber } from 'lossless-json';
-import { AccountsApi, DataApi, DataSourcesApi, MetadataApi } from '../generated/src/apis';
+import { AccountsApi, DataApi, DataSourcesApi, MetadataApi, RolesApi } from '../generated/src/apis';
 import type {
-    CreateSubAccountRequest, CreateSubAccountResponse, ExecuteOperationResponse, ListDataSourceTypesResponse,
-    SqlResultSet, SqlUpdateCount,
+    CreateRoleRequest, CreateRoleResponse, CreateSubAccountRequest, CreateSubAccountResponse, ExecuteOperationResponse,
+    ListDataSourceTypesResponse, ListRoleAuthLabelsResponse, SqlResultSet, SqlUpdateCount,
 } from '../generated/src/models';
 import type { ApiResponse } from '../generated/src/runtime';
 import { createConfiguration, validateIdempotencyKey } from './transport';
@@ -29,6 +29,7 @@ export class CloudDmClient {
     readonly metadata: MetadataApi;
     readonly data: CloudDmDataApi;
     readonly accounts: AccountsApi;
+    readonly roles: RolesApi;
 
     constructor(baseUrl: string, accessKeyId: string, secretKey: string) {
         const configuration = createConfiguration(baseUrl, accessKeyId, secretKey);
@@ -36,10 +37,15 @@ export class CloudDmClient {
         this.metadata = new MetadataApi(configuration);
         this.data = new DataApi(configuration);
         this.accounts = new AccountsApi(configuration);
+        this.roles = new RolesApi(configuration);
     }
 
     listDataSourceTypes(): Promise<ListDataSourceTypesResponse> {
         return this.dataSources.listDataSourceTypes({ body: {} });
+    }
+
+    listRoleAuthLabels(): Promise<ListRoleAuthLabelsResponse> {
+        return this.roles.listRoleAuthLabels({ body: {} });
     }
 
     /** Capture a subaccount write for explicit replay with the same key and body. */
@@ -49,6 +55,16 @@ export class CloudDmClient {
         return Object.freeze({
             idempotencyKey,
             execute: () => this.accounts.createSubAccountRaw({ idempotencyKey, createSubAccountRequest: snapshot }),
+        });
+    }
+
+    /** Capture a custom role write for explicit replay with the same key and body. */
+    prepareCreateRole(idempotencyKey: string, request: CreateRoleRequest): PreparedWrite<CreateRoleResponse> {
+        validateIdempotencyKey(idempotencyKey);
+        const snapshot = structuredClone(request);
+        return Object.freeze({
+            idempotencyKey,
+            execute: () => this.roles.createRoleRaw({ idempotencyKey, createRoleRequest: snapshot }),
         });
     }
 }
